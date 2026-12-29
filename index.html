@@ -19,7 +19,20 @@
 *{box-sizing:border-box}body{background:#171519;color:#f7ecdf;font:16px/1.5 Georgia;margin:4vw auto;width:92%;max-width:1240px}small,label,button,input,select,textarea,footer{font:14px/1.5 system-ui}small,footer,a{color:#d8b992}h1{font:normal clamp(36px,6vw,74px) Georgia;margin:6px 0 24px}main{display:grid;grid-template-columns:1.6fr 1fr;gap:28px}section,aside{border-top:1px solid #967656;padding-top:18px}input,select,textarea,button{background:#28232a;color:inherit;border:1px solid #584b50;border-radius:6px;padding:10px;max-width:100%}input,textarea{width:100%;accent-color:#dcab8a}button{cursor:pointer;text-align:left}button:hover,button[aria-pressed=true]{border-color:#eab98e;background:#572438}b{font:21px Georgia;display:block;margin:6px 0}#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:68vh;overflow:auto;margin-top:12px}#grid button{font-family:Georgia;font-size:16px}#grid span{display:block;font:13px/1.45 system-ui;color:#d8cdd0}#picked button{padding:4px 8px;margin:3px}label{display:block;margin:12px 0}textarea{height:210px}#copy{background:#e7c49e;color:#221821}footer{margin-top:28px} @media(max-width:800px){main,#grid{grid-template-columns:1fr}#grid{max-height:42vh}}
 summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;border:1px solid #584b50;border-radius:6px}summary small{float:right}#grid{grid-template-columns:1fr;max-height:min(30vh,260px);gap:4px}#grid b{font-size:16px;margin:0}#grid small{float:right;font-size:11px}section,aside{min-width:0}textarea{height:300px}
 @media(min-width:801px){main{grid-template-columns:1fr 1fr}}
-[hidden]{display:none}#guide{width:100%;display:block;margin:8px 0}#fx input[type=checkbox]{width:auto}#fx button,#fx select{padding:6px}#fx fieldset{min-width:0;border:1px solid #584b50;margin:10px 0}#fx legend{color:#d8b992}.fxrow{display:flex;align-items:center;gap:5px;margin:6px 0;flex-wrap:wrap}.fxrow select,.fxrow input[type=range]{flex:1;min-width:100px}.fxrow output{min-width:44px;text-align:right}.fxrow label{margin:0}#fx button:disabled{opacity:.5;cursor:default}</style>
+[hidden]{display:none}#guide{width:100%;display:block;margin:8px 0}#fx input[type=checkbox]{width:auto}#fx button,#fx select{padding:6px}#fx fieldset{min-width:0;border:1px solid #584b50;margin:10px 0}#fx legend{color:#d8b992}.fxrow{display:flex;align-items:center;gap:5px;margin:6px 0;flex-wrap:wrap}.fxrow select,.fxrow input[type=range]{flex:1;min-width:100px}.fxrow output{min-width:44px;text-align:right}.fxrow label{margin:0}#fx button:disabled{opacity:.5;cursor:default}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#projects{margin:18px 0;padding:16px;border:1px solid #584b50;border-radius:10px;background:#201c21}
+#projects h2{font:normal 23px Georgia;margin:0 0 6px}
+#projects small{display:block;line-height:1.5}
+#projects .actions{margin-top:10px}
+#projects input,#projects select{width:0;min-width:135px;flex:1}
+#projects .files{padding-top:12px;border-top:1px solid #584b50;margin:14px 0 8px}
+#projects button:disabled{opacity:.55;cursor:default}
+#projectStatus{font:14px/1.5 system-ui;overflow-wrap:anywhere;color:#c0e0c1}
+#projectStatus:not(:empty){margin-top:10px}
+#projectStatus.error{color:#ffb8ad}
+@media(max-width:450px){#projects select{flex-basis:100%}}
+</style>
 <small>N O C T U N E　 /　 COSTUME STUDIO</small><h1>Fashionations</h1>
 <main><section><label>Sheet type <select id=sheet><option value=character>Character sheet</option><option value=outfit>Outfit only</option></select></label>
 <div id=identity><small>◆　CHARACTER PRESERVATION　 /　 ALWAYS ON</small>
@@ -37,7 +50,27 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
 <label>Additional influences<input id=extra placeholder="Silver moth, midnight rain"></label>
 <label>Garment expression · <output id=value></output><input type=range min=-100 max=100 value=0 id=slider>Masculine <span style="float:right">Feminine</span></label>
 </section><aside><label>Fashion sheet prompt<textarea readonly id=promptText></textarea></label>
-<button id=copy>Copy prompt</button> <button id=clear>Clear styles</button>
+<div class=actions><button id=copy>Copy prompt</button><button id=downloadTxt>Download TXT</button><button id=clear>Clear styles</button></div>
+<section id=projects aria-labelledby=projectsTitle>
+<h2 id=projectsTitle>Save &amp; restore</h2>
+<small>Named saves stay in this browser. Download JSON to keep a full backup.</small>
+<div class=actions>
+ <input id=projectName aria-label="Save name" placeholder="Name this setup" maxlength=100>
+ <button id=saveNamed>Save</button>
+</div>
+<div class=actions>
+ <select id=saved aria-label="Saved setups"></select>
+ <button id=loadNamed>Load</button><button id=removeNamed>Remove</button>
+</div>
+<div class="actions files">
+ <button id=importSetup>Import TXT / JSON</button>
+ <input type=file hidden id=importFile accept=".txt,.json,text/plain,application/json">
+ <button id=downloadJson>Download JSON</button>
+ <button id=shareSetup>Copy setup link</button>
+</div>
+<small>TXT restores the choices in your prompt. JSON and links include the character name and outfit brief, even when hidden. Attach images separately.</small>
+<div id=projectStatus role=status></div>
+</section>
 <p id=help></p><details><summary>Sheet template · 16∶9</summary><canvas id=guide width=1680 height=945></canvas><button id=save>Download template PNG</button></details></aside></main>
 <footer>Style catalog from <a href="https://github.com/SocietiesDeadPoet/Narrative-Hallucinations/blob/ce27096/catalog.js">Narrative Hallucinations · ce27096</a></footer>
 <script>
@@ -386,7 +419,8 @@ const diffusionEffects=['Seamless transition','Particle Dispersion','Demateriali
 
 const fxOptions={mode:diffusionModes,medium:diffusionMedia,effect:diffusionEffects}
 const layer=name=>({name,strength:100,locked:false})
-const stacks={mode:[layer('Random')],medium:[layer('Reference-derived')],effect:[layer('Seamless transition')]}
+const defaultStacks=()=>({mode:[layer('Random')],medium:[layer('Reference-derived')],effect:[layer('Seamless transition')]})
+const stacks=defaultStacks()
 const globalFx={strength:50,locked:false}
 const free=k=>fxOptions[k].filter(n=>!stacks[k].some(l=>l.name===n))
 const pickFx=a=>a[Math.floor(Math.random()*a.length)]
@@ -454,31 +488,38 @@ $('rollFx').onclick=()=>{
 }
 $('fxOn').onchange=update
 buildFx()
-function diffusionPrompt(){
- const enabled=$('fxOn').checked
- $('fxBody').hidden=!enabled
- const groups=Object.entries(stacks).map(([k,layers])=>[k,layers.filter(l=>l.strength)])
- const amount=enabled&&groups.some(([,a])=>a.length)?globalFx.strength:0
- $('fxStatus').textContent=amount?amount+'%':enabled?'Muted':'Off'
+const modes=Array.from($('mode').options,o=>o.value)
+const catalog=new Map(rows.map(row=>[row.id,row]))
+const styleText=r=>r.name+' — '+r.description
+function configuration(){
+ return {
+  app:'Fashionations',version:1,sheet:$('sheet').value,person:$('person').value,brief:$('brief').value,
+  mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
+  diffusion:{enabled:$('fxOn').checked,...globalFx,...stacks}
+ }
+}
+function diffusionAmount(fx){
+ return fx.enabled&&Object.keys(fxOptions).some(k=>fx[k].some(l=>l.strength))?fx.strength:0
+}
+function diffusionPrompt(fx){
+ const amount=diffusionAmount(fx)
  if(!amount)return ''
+ const groups=Object.keys(fxOptions).map(k=>[k,fx[k].filter(l=>l.strength)])
  const hints={...bleedEffects,Random:'choose a compatible option',Narrative:'suggest a story through the transition',Environmental:'echo surrounding conditions on fabric',Temporal:'shift between moments in time',Material:'merge adjacent textiles',Emotional:'translate mood into texture',Hybrid:'blend multiple transition modes','Reference-derived':'draw from the outfit materials',Typography:'use abstract letterforms without readable text','Particle Dispersion':'break surface patterns into drifting particles',Dematerialization:'fade surface motifs into translucent light','Seamless transition':'blend continuously with soft boundaries'}
  const lines=groups.filter(([,a])=>a.length).map(([k,a])=>k+' — '+a.map(l=>l.name+' '+l.strength+'% ('+(hints[l.name]||'transition medium')+')').join(' + '))
  return '\n\nVisual diffusion '+amount+'% of garment surface. Combine active layers in one transition, each at its independent strength.\n'+lines.join('\n')+'\nKeep diffusion confined to garment surfaces, consistent in all views. Preserve silhouette, construction, subject identity, panel boundaries, swatches and text. Keep all other areas unaffected.'
 }
-function update(){
- const n=+$('slider').value, exp=n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Androgynous'
- $('value').textContent=exp
- const styles=[...chosen].map(r=>r.name+' — '+r.description).concat($('extra').value.trim()).filter(Boolean)
- const o=$('sheet').value==='outfit'
- $('identity').hidden=o
- $('design').hidden=!o
- $('help').textContent=o?'Paste the prompt into your image generator. No character reference needed.':'Attach the original character sheet with your prompt. The template below is an optional layout reference.'
- drawGuide(o)
- const subject=o?`Create an outfit-only sheet. ${$('brief').value.trim()}
+function expressionText(n){
+ return n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Androgynous'
+}
+function formatPrompt(cfg){
+ const exp=expressionText(cfg.expression),o=cfg.sheet==='outfit'
+ const styles=cfg.styles.map(id=>styleText(catalog.get(id))).concat(cfg.extra.trim()).filter(Boolean)
+ const subject=o?`Create an outfit-only sheet. ${cfg.brief.trim()}
 Show only garments and accessories in natural three-dimensional drape with hollow openings and invisible supports. No wearer, visible mannequin, body parts, portraits, or figures anywhere, even in the detail studies. This rule overrides all influences.`:
- `Create a character fashion sheet for ${$('person').value.trim()||'the attached character'}.
+ `Create a character fashion sheet for ${cfg.person.trim()||'the attached character'}.
 Highest priority in every view: preserve the reference face, age, complexion, hair, facial hair, build, height, anatomy, proportions and distinctive features exactly. Ignore conflicting style cues. Fit the clothes to the original body. Keep the character faithful to the reference. Use only documented traits and transformations.`
- $('promptText').value=`${subject}
+ return `${subject}
 
 Fill a single 16:9 landscape template with fine gray rules, rounded panels, concise serif captions and a white background. Follow the blank layout guide if supplied.
 Left 36%: narrow sidebar with ${o?'outfit title, design profile, silhouette, occasion and themes':'name, personality profile, archetype, role and themes'} beside a tall full-length illustration of ${o?'the unsupported ensemble including footwear':'the character wearing the design, hair to soles'}.
@@ -487,8 +528,20 @@ Middle below turnaround: five isolated signature accessory or component studies 
 Bottom strip: one wide and four small ${o?'layering and transformation studies of the same pieces':'distinctive anatomy and transformation studies from the reference, using identifying details if no transformation exists'}, eight color swatches, then brief notes on ${o?'fit and movement':'key traits and mannerisms'}.
 
 Invent an original outfit. Garment expression only: ${exp}. Blend influences intuitively.
-${styles.length?$('mode').value+' — '+styles.join(' / '):''}
-${['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.'][$('mode').selectedIndex]} Keep all seams, accessories, materials and colors consistent across views.${diffusionPrompt()}`
+${styles.length?cfg.mode+' — '+styles.join(' / '):''}
+${['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.'][modes.indexOf(cfg.mode)]} Keep all seams, accessories, materials and colors consistent across views.${diffusionPrompt(cfg.diffusion)}`
+}
+function update(){
+ const cfg=configuration(),o=cfg.sheet==='outfit'
+ const fx=cfg.diffusion,amount=diffusionAmount(fx)
+ $('fxBody').hidden=!fx.enabled
+ $('fxStatus').textContent=amount?amount+'%':fx.enabled?'Muted':'Off'
+ $('value').textContent=expressionText(cfg.expression)
+ $('identity').hidden=o
+ $('design').hidden=!o
+ $('help').textContent=o?'Paste the prompt into your image generator. No character reference needed.':'Attach the original character sheet with your prompt. The template below is an optional layout reference.'
+ drawGuide(o)
+ $('promptText').value=formatPrompt(cfg)
  $('copy').textContent='Copy prompt'
 }
 for(const id of ['q','group'])$(id).oninput=render
@@ -514,5 +567,208 @@ $('randomize').onclick=()=>{
 }
 $('clear').onclick=()=>{chosen.clear();$('extra').value='';render()}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('promptText').value);$('copy').textContent='Copied'}catch{$('promptText').select();$('copy').textContent=document.execCommand('copy')?'Copied':'Selection ready to copy'}}
+
+// All import paths validate the entire setup before changing any controls.
+const setupKey='fashionations.setups.v1'
+const maxBytes=2500000
+const sizeError='This setup exceeds 2.5 MB. Shorten the typed fields first.'
+function validate(cfg){
+ if(cfg?.app!=='Fashionations')throw Error('Choose a Fashionations JSON backup.')
+ if(cfg.version!==1)throw Error('Unsupported Fashionations backup version.')
+ const fx=cfg.diffusion
+ const validLevel=l=>Number.isInteger(l?.strength)&&l.strength>=0&&l.strength<=100&&typeof l.locked==='boolean'
+ const unique=a=>new Set(a).size===a.length
+ if(!['character','outfit'].includes(cfg.sheet)||!modes.includes(cfg.mode)||
+    ![cfg.person,cfg.brief,cfg.extra].every(v=>typeof v==='string'&&!/[\r\n]/.test(v))||
+    !Number.isInteger(cfg.expression)||Math.abs(cfg.expression)>100||
+    !Array.isArray(cfg.styles)||cfg.styles.length>rows.length||!unique(cfg.styles)||
+    !cfg.styles.every(id=>catalog.has(id)))throw Error('Invalid sheet settings or unrecognized style.')
+ if(!validLevel(fx)||typeof fx.enabled!=='boolean')throw Error('Invalid diffusion settings.')
+ for(const [k,options] of Object.entries(fxOptions)){
+  const layers=fx[k]
+  if(!Array.isArray(layers)||layers.length>options.length||
+     !layers.every(l=>validLevel(l)&&options.includes(l.name))||!unique(layers.map(l=>l.name)))
+   throw Error('Invalid diffusion '+k+' layers.')
+ }
+}
+function restore(cfg){
+ validate(cfg)
+ for(const id of ['sheet','person','brief','mode','extra'])$(id).value=cfg[id]
+ $('slider').value=cfg.expression
+ chosen.clear()
+ for(const id of cfg.styles)chosen.add(catalog.get(id))
+ const fx=cfg.diffusion
+ $('fxOn').checked=fx.enabled
+ globalFx.strength=fx.strength
+ globalFx.locked=fx.locked
+ for(const k of Object.keys(fxOptions))stacks[k]=fx[k].map(({name,strength,locked})=>({name,strength,locked}))
+ $('q').value=$('group').value=''
+ buildFx()
+ render()
+ $('promptText').scrollTop=0
+}
+
+// TXT is the clean generator prompt. Only accept a lossless reconstruction
+// of its wording, with fresh defaults for controls that are absent from TXT.
+function parsePrompt(text){
+ const source=text.replace(/\r\n?/g,'\n').trim()
+ const lines=source.split('\n')
+ const outfit=lines[0].match(/^Create an outfit-only sheet\.\s?(.*)$/)
+ const character=lines[0].match(/^Create a character fashion sheet for (.*)\.$/)
+ const i=lines.findIndex(line=>line.startsWith('Invent an original outfit. Garment expression only: '))
+ const exp=lines[i]?.match(/only: (Androgynous|(\d{1,3})% toward (masculine|feminine))\. Blend influences intuitively\.$/)
+ const fail=()=>{throw Error('Use a complete Fashionations prompt TXT or a JSON backup.')}
+ if((!outfit&&!character)||!exp||!lines[i+2])fail()
+ const cfg={
+  app:'Fashionations',version:1,sheet:outfit?'outfit':'character',
+  person:character&&character[1]!=='the attached character'?character[1]:'',
+  brief:outfit?outfit[1]:'',expression:Number(exp[2]||0)*(exp[3]==='masculine'?-1:1),
+  mode:modes[0],styles:[],extra:'',
+  diffusion:{enabled:false,strength:50,locked:false,...defaultStacks()}
+ }
+ const modeIndex=['Use the influences for garment','Use influences only for clothing','Use influences only for rendering']
+  .findIndex(prefix=>lines[i+2].startsWith(prefix))
+ cfg.mode=modes[modeIndex]
+ if(lines[i+1]){
+  const prefix=cfg.mode+' — '
+  if(!lines[i+1].startsWith(prefix))fail()
+  const parts=lines[i+1].slice(prefix.length).split(' / ')
+  const lookup=new Map(rows.map(r=>[styleText(r),r.id]))
+  let j=0
+  for(;j<parts.length;j++){
+   const id=lookup.get(parts[j])
+   if(!id||cfg.styles.includes(id))break
+   cfg.styles.push(id)
+  }
+  cfg.extra=parts.slice(j).join(' / ')
+ }
+ const amount=lines[i+4]?.match(/^Visual diffusion (\d{1,3})% of garment surface\./)
+ if(amount){
+  const fx=cfg.diffusion
+  fx.enabled=true
+  fx.strength=Number(amount[1])
+  for(const k of Object.keys(fxOptions))fx[k]=[]
+  for(const line of lines.slice(i+5,-1)){
+   const group=line.match(/^(mode|medium|effect) — (.+)$/)
+   if(!group)fail()
+   for(const item of group[2].split(' + ')){
+    const m=item.match(/^(.+?) (\d{1,3})% \(.+\)$/)
+    if(!m)fail()
+    fx[group[1]].push({name:m[1],strength:Number(m[2]),locked:false})
+   }
+  }
+ }
+ validate(cfg)
+ const normalize=s=>s.split('\n').map(line=>line.trimEnd()).join('\n')
+ if(normalize(formatPrompt(cfg))!==normalize(source))fail()
+ return cfg
+}
+
+function notifySetup(message,error=false){
+ $('projectStatus').classList.toggle('error',error)
+ $('projectStatus').textContent=message
+}
+function savedSetups(){
+ const data=JSON.parse(localStorage.getItem(setupKey)??'{}')
+ if(!data||typeof data!=='object'||Array.isArray(data))throw Error('Invalid browser saves.')
+ return new Map(Object.entries(data))
+}
+function showSaves(saves,selected=''){
+ $('saved').replaceChildren(new Option(saves.size?'Choose a saved setup':'No saved setups',''))
+ for(const name of [...saves.keys()].sort())$('saved').add(new Option(name,name))
+ $('saved').disabled=!saves.size
+ selectSave(saves.has(selected)?selected:'')
+}
+function refreshSaves(){
+ try{showSaves(savedSetups(),$('saved').value)}
+ catch{notifySetup('Browser saves unavailable. You can still download or import files.',true)}
+}
+function selectSave(name){
+ $('saved').value=name
+ $('loadNamed').disabled=$('removeNamed').disabled=!name
+}
+$('saved').onchange=()=>selectSave($('saved').value)
+window.addEventListener('storage',e=>{if(!e.key||e.key===setupKey)refreshSaves()})
+function editSaves(remove){
+ const name=remove?$('saved').value:$('projectName').value.trim()
+ if(!name){notifySetup('Enter a name for this setup.',true);$('projectName').focus();return}
+ try{
+  const saves=savedSetups()
+  if(remove&&!saves.has(name)){refreshSaves();return}
+  if(saves.has(name)&&!confirm((remove?'Remove':'Replace')+' the saved setup “'+name+'”?'))return
+  if(remove)saves.delete(name)
+  else saves.set(name,configuration())
+  localStorage.setItem(setupKey,JSON.stringify(Object.fromEntries(saves)))
+  showSaves(saves,remove?'':name)
+  if(remove&&$('projectName').value.trim()===name)$('projectName').value=''
+  notifySetup((remove?'Removed “':'Saved “')+name+'” in this browser.')
+ }catch{notifySetup('Could not update browser saves. Download JSON to keep your setup.',true)}
+}
+$('saveNamed').onclick=()=>editSaves(false)
+$('removeNamed').onclick=()=>editSaves(true)
+$('loadNamed').onclick=()=>{
+ const name=$('saved').value
+ try{
+  restore(savedSetups().get(name))
+  $('projectName').value=name
+  notifySetup('Loaded “'+name+'”.')
+ }catch{notifySetup('Could not load that setup. Your settings are unchanged.',true)}
+}
+
+function downloadSetup(json){
+ const data=json?JSON.stringify(configuration(),null,2):$('promptText').value
+ const blob=new Blob([data],{type:json?'application/json':'text/plain;charset=utf-8'})
+ if(blob.size>maxBytes){notifySetup(sizeError,true);return}
+ const link=document.createElement('a')
+ const label=$('projectName').value.trim()||$('sheet').value
+ link.download='Fashionations-'+label.replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,64)+(json?'.json':'.txt')
+ link.href=URL.createObjectURL(blob)
+ link.click()
+ setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+ notifySetup(json?'JSON backup requested.':'Prompt TXT requested. Use JSON to save locks and muted layers.')
+}
+$('downloadJson').onclick=()=>downloadSetup(true)
+$('downloadTxt').onclick=()=>downloadSetup(false)
+$('importSetup').onclick=()=>$('importFile').click()
+$('importFile').onchange=async()=>{
+ const file=$('importFile').files[0]
+ if(!file)return
+ $('importFile').value=''
+ $('importSetup').disabled=true
+ try{
+  if(file.size>maxBytes)throw Error(sizeError)
+  const text=(await file.text()).trim()
+  const json=text.startsWith('{')
+  restore(json?JSON.parse(text):parsePrompt(text))
+  $('projectName').value=''
+  selectSave('')
+  notifySetup(json?'Restored the full setup from JSON.':'Restored prompt choices from TXT. Locks and hidden settings reset to defaults.')
+ }catch(e){
+  notifySetup((e instanceof SyntaxError?'Invalid JSON file.':e.message)+' Current settings are unchanged.',true)
+ }finally{$('importSetup').disabled=false}
+}
+
+$('shareSetup').onclick=async()=>{
+ const url=document.querySelector('link[rel=canonical]').href+'#setup='+encodeURIComponent(JSON.stringify(configuration()))
+ if(url.length>8000){notifySetup('This setup is too long for a link. Share a JSON backup instead.',true);return}
+ try{
+  await navigator.clipboard.writeText(url)
+  notifySetup('Link copied. Anyone with the link can read the setup.')
+ }catch{notifySetup('Clipboard unavailable. Share a JSON backup instead.',true)}
+}
+function openSharedSetup(){
+ if(!location.hash.startsWith('#setup='))return
+ try{
+  if(location.hash.length>8000)throw Error()
+  restore(JSON.parse(decodeURIComponent(location.hash.slice(7))))
+  $('projectName').value=''
+  selectSave('')
+  notifySetup('Shared setup loaded. Save it to keep a local copy.')
+ }catch{notifySetup('Invalid setup link. Current settings are unchanged.',true)}
+}
+window.addEventListener('hashchange',openSharedSetup)
 render()
+refreshSaves()
+openSharedSetup()
+
 </script>

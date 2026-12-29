@@ -1,0 +1,119 @@
+"""Run with Python and Playwright Chromium installed. No network access required."""
+import json
+import os
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+app = (Path(__file__).resolve().parents[1] / 'index.html').as_uri()
+
+
+def download(page, button):
+    with page.expect_download() as event:
+        page.click(button)
+    return event.value.path().read_bytes()
+
+
+def upload(page, data, name='setup.json'):
+    with page.expect_file_chooser() as event:
+        page.click('#importSetup')
+    event.value.set_files({'name': name, 'mimeType': 'text/plain', 'buffer': data})
+    page.wait_for_function("!document.getElementById('importSetup').disabled")
+
+
+def check(browser):
+    page = browser.new_page()
+    page.set_default_timeout(5000)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(app)
+    cfg = lambda: page.evaluate('configuration()')
+    prompt = lambda: page.input_value('#promptText')
+    page.fill('#person', 'Aislynn')
+    page.select_option('#sheet', 'outfit')
+    page.fill('#brief', 'Velvet Alibi')
+    page.fill('#extra', 'Gilded roses / silver vines 🌹')
+    page.fill('#slider', '-100')
+    page.click('#randomize')
+    page.click('#addStyle')
+    page.locator('#grid button[aria-pressed=false]').first.click()
+    page.click('#fx summary')
+    page.check('#fxOn')
+    page.get_by_label('Global intensity strength', exact=True).fill('85')
+    page.get_by_label('Diffusion mode', exact=True).select_option('Hybrid')
+    page.get_by_label('Diffusion medium', exact=True).select_option('Organic growth')
+    page.get_by_label('Organic growth strength', exact=True).fill('57')
+    page.get_by_label('Diffusion effect', exact=True).select_option('Particle Dispersion')
+    page.get_by_label('Particle Dispersion strength', exact=True).fill('30')
+    page.get_by_label('Lock Particle Dispersion', exact=True).check()
+    page.get_by_label('Lock Global intensity', exact=True).check()
+    page.get_by_role('button', name='Add effect', exact=True).click()
+    page.get_by_label('Seamless transition strength', exact=True).fill('0')
+    expected, text = cfg(), prompt()
+    assert len(expected['styles']) == 4 and 'Organic growth 57%' in text
+    assert 'Particle Dispersion 30%' in text and 'Seamless transition' not in text
+    page.fill('#projectName', 'Look 1')
+    page.click('#saveNamed')
+    backup = download(page, '#downloadJson')
+    txt = download(page, '#downloadTxt')
+    assert json.loads(backup) == expected and txt.decode() == text
+    page.reload()
+    page.select_option('#saved', 'Look 1')
+    page.click('#loadNamed')
+    assert cfg() == expected and prompt() == text
+    page.click('#clear')
+    page.once('dialog', lambda d: d.dismiss())
+    page.click('#saveNamed')
+    page.click('#loadNamed')
+    assert cfg() == expected
+    page.once('dialog', lambda d: d.accept())
+    page.click('#removeNamed')
+    assert page.is_disabled('#saved') and cfg() == expected
+    page.click('#clear')
+    upload(page, txt.replace(b'\n', b'\r\n'), 'prompt.txt')
+    assert prompt() == text and cfg()['styles'] == expected['styles']
+    assert cfg()['diffusion']['effect'] == [dict(name='Particle Dispersion', strength=30, locked=False)]
+    upload(page, backup)
+    assert cfg() == expected
+    if not page.is_visible('#rollFx'):
+        page.click('#fx summary')
+    page.click('#rollFx')
+    assert cfg()['diffusion']['effect'][0] == expected['diffusion']['effect'][0]
+    assert cfg()['diffusion']['strength'] == 85
+    upload(page, backup)
+    assert cfg() == expected
+    for bad in [b'{', b'{}', b'Unrelated text', txt[:-40], b'x'*2500001,
+                json.dumps(dict(expected, version=2)).encode(),
+                json.dumps(dict(expected, styles=['missing'])).encode(),
+                json.dumps(dict(expected, diffusion=dict(expected['diffusion'], strength=-1))).encode()]:
+        upload(page, bad)
+        assert 'unchanged' in page.inner_text('#projectStatus')
+        assert cfg() == expected and prompt() == text
+    page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>window.copied=t}})")
+    page.click('#shareSetup')
+    link = page.evaluate('window.copied')
+    assert link.startswith('https://societiesdeadpoet.github.io/Noctune-Fashionations/#setup=')
+    page.goto(app+'#'+link.split('#')[1])
+    page.wait_for_function("document.getElementById('projectStatus').textContent.includes('Shared setup loaded')")
+    assert cfg() == expected
+    page.evaluate('''() => {
+      for(const sheet of ['outfit','character'])for(const mode of modes)
+      for(const expression of [-100,0,100])for(const count of [0,rows.length]){
+        const c={...configuration(),sheet,mode,expression,extra:'',brief:'',person:'',
+                 styles:rows.slice(0,count).map(r=>r.id)}
+        c.diffusion.enabled=!!count
+        for(const [k,values] of Object.entries(fxOptions))c.diffusion[k]=values.map(layer)
+        const text=formatPrompt(c),result=parsePrompt(text)
+        if(formatPrompt(result)!==text||result.styles.length!==count)throw Error('TXT mismatch')
+      }
+    }''')
+    page.set_viewport_size({'width': 360, 'height': 780})
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors, errors
+    print('Save, reload, TXT, JSON, locks, rejected imports, links and mobile layout passed.')
+
+
+if __name__ == '__main__':
+    with sync_playwright() as p:
+        browser = p.chromium.launch(executable_path=os.getenv('CHROMIUM_PATH'))
+        check(browser)
+        browser.close()

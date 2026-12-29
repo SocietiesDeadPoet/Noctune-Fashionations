@@ -14,3 +14,18 @@ A browser-based fashion prompt builder and companion to [Narrative Hallucination
 4. Copy your prompt. Attach the original character reference for character sheets. Download the optional PNG layout guide under **Sheet template**.
 
 Character prompts prioritize the original face and physique. Check the generated result against your reference for consistency.
+
+## Save and restore
+
+Under the prompt, enter a setup name and choose **Save**. Select a saved setup and choose **Load** to use it again. Browser saves are local to this site and browser profile. Replacing or removing one asks for confirmation.
+
+- **Download JSON** saves the full setup, including both sheet inputs, style order, garment expression, typed influences and every diffusion layer, strength and lock. Keep a JSON backup before clearing browser data or switching devices.
+- **Download TXT** saves exactly the text in the prompt box, ready for your image generator.
+- **Import TXT / JSON** opens a Fashionations backup or a complete Fashionations prompt, including prompts copied from the previous release. TXT restores only choices expressed in the prompt. Locks, muted layers and hidden fields return to defaults. Incompatible files leave the current setup unchanged.
+- **Copy setup link** opens the same choices in the live app. Anyone with the link can read all typed settings, including the character name and outfit brief. For long setups, share the JSON file.
+
+Reference images stay separate. To reuse an outfit setup for a character, load it, switch to **Character sheet**, enter the character name and attach the reference sheets in your image generator.
+
+## Browser regression test
+
+With Python, Playwright and Chromium installed, run `python tests/save_restore.py`. Set `CHROMIUM_PATH` to use an existing Chromium executable.
