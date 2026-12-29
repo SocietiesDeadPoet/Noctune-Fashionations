@@ -15,6 +15,20 @@ A browser-based fashion prompt builder and companion to [Narrative Hallucination
 
 Character prompts prioritize the original face and physique. Check the generated result against your reference for consistency.
 
+## Change a character’s outfit
+
+Start with **Character sheet**. The character name is optional. Attach your preferred character sheet in your image generator. The generated prompt includes a reminder and directs the generator to preserve identity, anatomy, markings and the character’s masked or unmasked state.
+
+| Outfit source | What to attach | How the prompt uses it |
+| --- | --- | --- |
+| Restyle existing outfit | Character sheet | Rework the cut, silhouette, layers and materials in the selected style while retaining signature details. |
+| Use a separate outfit sheet | Character sheet first, outfit sheet second | Take the identity from the first sheet and fit the clothing from the second to that character. |
+| Design a new outfit | Character sheet | Create a new wardrobe fitted to the original body. |
+
+Choose **Clothing only** to keep the original illustration technique. **Clothing and illustration** changes both. With an existing outfit, **Illustration only** keeps the garment design and changes how it is drawn.
+
+Choose **Full fashion sheet** for a detailed breakdown, **Portrait + turnaround** for a portrait and four aligned views, or **Before & after** to compare the original with the conversion in the same pose. In the comparison, diffusion only applies to the after panel. The optional PNG layout guide follows this choice.
+
 ## Save and restore
 
 Under the prompt, enter a setup name and choose **Save**. Select a saved setup and choose **Load** to use it again. Browser saves are local to this site and browser profile. Replacing or removing one asks for confirmation.
@@ -26,7 +40,9 @@ Under the prompt, enter a setup name and choose **Save**. Select a saved setup a
 - TXT only restores choices expressed in the prompt. Use JSON to preserve locks, muted layers and hidden fields. Incompatible files leave the current setup unchanged.
 - **Copy setup link** opens the same choices in the live app. Anyone with the link can read all typed settings, including the character name and outfit brief. For long setups, share the JSON file.
 
-Reference images stay separate. To reuse an outfit setup for a character, load it, switch to **Character sheet**, enter the character name and attach the reference sheets in your image generator.
+To reuse an imported outfit prompt, select **Apply this style to a character**. This carries over the brief, styles, expression and diffusion. If you already have an image of the exact outfit, choose **Use a separate outfit sheet** and attach it second.
+
+Older character prompts and saves open with **Design a new outfit**. Switch to **Restyle existing outfit** to convert the character’s original clothes instead.
 
 ## Browser regression test
 

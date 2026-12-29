@@ -139,6 +139,62 @@ def check(browser):
     assert not page.locator('#picked button').count()
     assert prompt() == character
     upload(page, backup)
+    # Convert an imported style without losing its mix, brief or diffusion.
+    upload(page, backup)
+    page.click('#onCharacter')
+    page.fill('#person', 'Preach')
+    assert page.input_value('#wardrobe') == 'current'
+    assert cfg()['styles'] == expected['styles'] and cfg()['diffusion'] == expected['diffusion']
+    assert 'Attach your preferred character sheet' in prompt()
+    assert 'Restyle the existing outfit.' in prompt() and 'Invent an original outfit.' not in prompt()
+    assert 'Show only garments' not in prompt() and 'Velvet Alibi' in prompt()
+    page.fill('#person', 'DaMadHattah')
+    page.fill('#brief', 'The Blightworn Wanderer')
+    page.select_option('#wardrobe', 'second')
+    page.select_option('#layout', 'turn')
+    assert 'character sheet first and the outfit sheet second' in prompt()
+    assert 'signature mask' in prompt() and 'Portrait and turnaround' in prompt()
+    assert 'six color swatches' in prompt() and 'eight color swatches' not in prompt()
+    page.click('aside > details summary')
+    turn_guide = download(page, '#save')
+    page.select_option('#layout', 'pair')
+    pair_guide = download(page, '#save')
+    assert turn_guide != pair_guide
+    assert 'BEFORE' in prompt() and 'in the AFTER panel only' in prompt()
+    assert 'same character exactly once per panel' in prompt()
+    pair_data = cfg()
+    pair_txt = download(page, '#downloadTxt')
+    pair_json = download(page, '#downloadJson')
+    page.select_option('#sheet', 'outfit')
+    assert 'BEFORE' not in prompt() and 'signature mask' not in prompt()
+    assert 'Show only garments' in prompt()
+    assert not page.is_visible('#wardrobe') and not page.is_visible('#layout')
+    upload(page, pair_txt, 'pair.txt')
+    assert page.input_value('#layout') == 'pair' and page.input_value('#wardrobe') == 'second'
+    assert prompt().encode() == pair_txt
+    upload(page, pair_json)
+    assert cfg() == pair_data
+    legacy = dict(pair_data)
+    del legacy['wardrobe'], legacy['layout']
+    upload(page, json.dumps(legacy).encode())
+    assert page.input_value('#wardrobe') == 'new' and page.input_value('#layout') == 'full'
+    assert 'Invent an original outfit.' in prompt()
+    for k in ['layout', 'wardrobe']:
+        before = cfg()
+        upload(page, json.dumps({**pair_data, k: 'invalid'}).encode())
+        assert cfg() == before and 'unchanged' in page.inner_text('#projectStatus')
+    page.evaluate('''() => {
+      for(const wardrobe of ['current','second','new'])for(const layout of ['full','turn','pair'])
+      for(const mode of modes)for(const enabled of [true,false]){
+        const c={...configuration(),wardrobe,layout,mode}
+        c.diffusion.enabled=enabled
+        const text=formatPrompt(c), parsed=parsePrompt(text)
+        if(parsed.wardrobe!==wardrobe||parsed.layout!==layout||parsed.mode!==mode||
+           formatPrompt(parsed)!==text)throw Error('Conversion did not round-trip')
+      }
+    }''')
+    upload(page, pair_json)
+    expected = pair_data
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>window.copied=t}})")
     page.click('#shareSetup')
     link = page.evaluate('window.copied')

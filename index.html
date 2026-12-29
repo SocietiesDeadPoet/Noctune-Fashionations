@@ -28,6 +28,7 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
 #projects input,#projects select{width:0;min-width:135px;flex:1}
 #projects .files{padding-top:12px;border-top:1px solid #584b50;margin:14px 0 8px}
 #projects button:disabled{opacity:.55;cursor:default}
+#sourceHelp{display:block;margin:-4px 0 14px}#onCharacter{color:#e7c49e}
 #pastePanel{margin:10px 0}
 #pasteText{height:110px;display:block;margin-top:6px}
 #projectStatus{font:14px/1.5 system-ui;overflow-wrap:anywhere;color:#c0e0c1}
@@ -38,7 +39,24 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
 <small>N O C T U N E　 /　 COSTUME STUDIO</small><h1>Fashionations</h1>
 <main><section><label>Sheet type <select id=sheet><option value=character>Character sheet</option><option value=outfit>Outfit only</option></select></label>
 <div id=identity><small>◆　CHARACTER PRESERVATION　 /　 ALWAYS ON</small>
-<label>Character from your reference sheet<input id=person value="Elias Crossheart"></label></div><label id=design hidden>Outfit name or brief (optional)<input id=brief placeholder="Midnight opera coat"></label>
+<label>Character name (optional)<input id=person placeholder="Use the name on the attached sheet"></label>
+<label>Outfit source
+ <select id=wardrobe aria-describedby=sourceHelp>
+  <option value=current>Restyle existing outfit</option>
+  <option value=second>Use a separate outfit sheet</option>
+  <option value=new>Design a new outfit</option>
+ </select>
+</label>
+<small id=sourceHelp></small>
+<label>Character layout
+ <select id=layout>
+  <option value=full>Full fashion sheet</option>
+  <option value=turn>Portrait + turnaround</option>
+  <option value=pair>Before &amp; after</option>
+ </select>
+</label></div>
+<label id=design>Outfit name or brief (optional)<input id=brief placeholder="Midnight opera coat"></label>
+<button type=button id=onCharacter hidden>Apply this style to a character</button>
 <label>Apply selected styles to <select id=mode><option>Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
 <details id=library><summary>Art styles <small id=total></small></summary><label>Search styles, techniques and descriptions<input id=q type=search placeholder="Try Expressionism"></label>
 <select id=group aria-label="Category"><option value="">All categories</option></select> <small id=count></small>
@@ -368,7 +386,7 @@ function render(){
  for(const r of chosen){let e=document.createElement('button');e.textContent=r.name+' ×';e.onclick=()=>toggle(r);$('picked').append(e)}
  update()
 }
-function drawGuide(o){
+function drawGuide(o,layout){
  const c=$('guide').getContext('2d')
  c.fillStyle='white'
  c.fillRect(0,0,1680,945)
@@ -388,6 +406,18 @@ function drawGuide(o){
     c.textAlign='center';title(left+(step-12)/2,y+h+26,labels[i],14);c.textAlign='left'
    }else line(left+10,y+h+24,step-32)
   }
+ }
+ if(!o&&layout==='pair'){
+  boxes(30,28,1620,864,2,['BEFORE','AFTER'])
+  return
+ }
+ if(!o&&layout==='turn'){
+  title(22,44,'CHARACTER     /     OUTFIT',24)
+  line(22,60,1636)
+  boxes(22,84,408,706,1,['PORTRAIT'])
+  for(let i=0;i<6;i++)c.strokeRect(22+i*70,846,58,58)
+  boxes(456,84,1202,800,4,['FRONT','THREE-QUARTER','SIDE','BACK'])
+  return
  }
  line(20,77,230);line(20,110,230)
  title(20,170,o?'DESIGN PROFILE':'PERSONALITY PROFILE')
@@ -500,7 +530,7 @@ const catalog=new Map(rows.map(row=>[row.id,row]))
 const styleText=r=>r.name+' — '+r.description
 function configuration(){
  return {
-  app:'Fashionations',version:1,sheet:$('sheet').value,person:$('person').value,brief:$('brief').value,
+  app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
   diffusion:{enabled:$('fxOn').checked,...globalFx,...stacks}
  }
@@ -508,38 +538,78 @@ function configuration(){
 function diffusionAmount(fx){
  return fx.enabled&&Object.keys(fxOptions).some(k=>fx[k].some(l=>l.strength))?fx.strength:0
 }
-function diffusionPrompt(fx){
+function diffusionLimit(pair){
+ const target=pair?' in the AFTER panel only':', consistent in all views'
+ return 'Keep diffusion confined to garment surfaces'+target+'. Preserve silhouette, construction, subject identity, panel boundaries, swatches and text. Keep all other areas unaffected.'
+}
+function diffusionPrompt(fx,pair){
  const amount=diffusionAmount(fx)
  if(!amount)return ''
  const groups=Object.keys(fxOptions).map(k=>[k,fx[k].filter(l=>l.strength)])
  const hints={...bleedEffects,Random:'choose a compatible option',Narrative:'suggest a story through the transition',Environmental:'echo surrounding conditions on fabric',Temporal:'shift between moments in time',Material:'merge adjacent textiles',Emotional:'translate mood into texture',Hybrid:'blend multiple transition modes','Reference-derived':'draw from the outfit materials',Typography:'use abstract letterforms without readable text','Particle Dispersion':'break surface patterns into drifting particles',Dematerialization:'fade surface motifs into translucent light','Seamless transition':'blend continuously with soft boundaries'}
  const lines=groups.filter(([,a])=>a.length).map(([k,a])=>k+' — '+a.map(l=>l.name+' '+l.strength+'% ('+(hints[l.name]||'transition medium')+')').join(' + '))
- return '\n\nVisual diffusion '+amount+'% of garment surface. Combine active layers in one transition, each at its independent strength.\n'+lines.join('\n')+'\nKeep diffusion confined to garment surfaces, consistent in all views. Preserve silhouette, construction, subject identity, panel boundaries, swatches and text. Keep all other areas unaffected.'
+ return '\n\nVisual diffusion '+amount+'% of garment surface. Combine active layers in one transition, each at its independent strength.\n'+lines.join('\n')+'\n'+diffusionLimit(pair)
 }
 function expressionText(n){
  return n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Androgynous'
 }
-function modeRules(o){
- return ['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.'].map(rule=>rule+' Keep all seams, accessories, materials and colors consistent across views.')
+const tasks={
+ current:'Restyle the existing outfit.',
+ second:'Dress the character in the referenced outfit.',
+ new:'Invent an original outfit.'
+}
+const referenceNotice='Attach your preferred character sheet to change the outfit. If it is missing, ask for it before generating. Keep these instructions off the artwork.'
+const secondNotice='Attach your preferred character sheet first and the outfit sheet second. If either is missing, ask for it before generating. Keep these instructions off the artwork.'
+function referenceRules(source){
+ const anchors=' Preserve the character’s species, markings, distinguishing features and any signature mask or prosthetics exactly as shown. Keep the same masked or unmasked state in every view. Never invent a concealed face.'
+ if(source==='second')return secondNotice+' The first sheet alone defines the character.'+anchors+' Use the second only for garments, accessories, colors, materials and construction. Ignore any wearer, pose, body shape or identity on that sheet. Replace the original clothing with this outfit, tailoring it around the character’s features without blending identities.'
+ if(source==='current')return referenceNotice+anchors+' Use the original clothing as the starting point. Carry recognizable motifs and identity-defining accessories into the converted design.'
+ return referenceNotice+anchors
+}
+function modeRules(o,source,pair){
+ const rules=['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.']
+ if(!o&&source!=='new'){
+  const convert=source==='current'?
+   'Convert the existing clothing into the selected style. Rework the silhouette, cut, layers, materials, closures and ornament together. Keep signature details recognizable even when the clothing changes dramatically.':
+   'Follow the second sheet’s garment design, silhouette and detailing. Adapt the fit to the original body. Keep the selected influences consistent with that outfit.'
+  rules[0]=convert+' Apply the selected illustration style while preserving the original facial structure, proportions and identifying features.'
+  rules[1]=convert+' Apply the influences only to clothing. Keep the original illustration technique.'
+  rules[2]='Keep the referenced garments, colors, materials and construction intact. Convert only the illustration style through line, shading, lighting and mark-making. Preserve the same face and anatomy.'
+ }
+ const consistency=pair?' Apply these changes only to AFTER. Keep BEFORE faithful to the original character sheet.':' Keep all seams, accessories, materials and colors consistent across views.'
+ return rules.map(rule=>rule+consistency)
+}
+const characterLayouts={
+ turn:'Portrait and turnaround',
+ pair:'Before and after'
+}
+function layoutText(o,layout){
+ if(layout==='turn')return characterLayouts.turn+' · One 16:9 landscape sheet with a concise character and outfit heading. Put a large head-and-shoulders portrait above six color swatches on the left. On the right, align four equally scaled, full-length views of the same character wearing the finished outfit, front, three-quarter, exact side and back. Keep the entire figure visible in each view. Use short serif captions and a clean background.'
+ if(layout==='pair')return characterLayouts.pair+' · One 16:9 comparison with two equal panels and a thin center divider. Show the same character exactly once per panel, head to soles. Label the left panel BEFORE and reproduce the original character sheet outfit unchanged. Label the right panel AFTER and apply the following conversion there only. Match facial features, expression, hair, pose, gesture, body proportions, scale, camera angle, lighting and background across both panels. Keep the body fixed as the clothing changes.'
+ return `Fill a single 16:9 landscape template with fine gray rules, rounded panels, concise serif captions and a white background. Follow the blank layout guide if supplied.
+Left 36%: narrow sidebar with ${o?'outfit title, design profile, silhouette, occasion and themes':'name, personality profile, archetype, role and themes'} beside a tall full-length illustration of ${o?'the unsupported ensemble including footwear':'the character wearing the design, hair to soles'}.
+Upper center: four aligned, equally scaled uncropped views of the same ${o?'outfit alone':'dressed character'} — front, three-quarter, exact side and rear. Upper right: two columns by three rows of ${o?'garment close-ups showing neckline, edges, seams, closures, folds and trim':'head studies with different expressions and consistent identity'}.
+Middle below turnaround: five isolated signature accessory or component studies alongside five material and construction studies.
+Bottom strip: one wide and four small ${o?'layering and transformation studies of the same pieces':'distinctive anatomy and transformation studies from the reference, using identifying details if no transformation exists'}, eight color swatches, then brief notes on ${o?'fit and movement':'key traits and mannerisms'}.`
 }
 function formatPrompt(cfg){
  const exp=expressionText(cfg.expression),o=cfg.sheet==='outfit'
+ const source=o?'new':cfg.wardrobe??'new'
+ const layout=o?'full':cfg.layout??'full',pair=layout==='pair'
+ const direction=source!=='new'&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
  const styles=cfg.styles.map(id=>styleText(catalog.get(id))).concat(cfg.extra.trim()).filter(Boolean)
  const subject=o?`Create an outfit-only sheet. ${cfg.brief.trim()}
 Show only garments and accessories in natural three-dimensional drape with hollow openings and invisible supports. No wearer, visible mannequin, body parts, portraits, or figures anywhere, even in the detail studies. This rule overrides all influences.`:
  `Create a character fashion sheet for ${cfg.person.trim()||'the attached character'}.
-Highest priority in every view: preserve the reference face, age, complexion, hair, facial hair, build, height, anatomy, proportions and distinctive features exactly. Ignore conflicting style cues. Fit the clothes to the original body. Keep the character faithful to the reference. Use only documented traits and transformations.`
+Highest priority in every view: preserve the reference face, age, complexion, hair, facial hair, build, height, anatomy, proportions and distinctive features exactly. Ignore conflicting style cues. Fit the clothes to the original body. Keep the character faithful to the reference. Use only documented traits and transformations.
+${referenceRules(source)}`
  return `${subject}
 
-Fill a single 16:9 landscape template with fine gray rules, rounded panels, concise serif captions and a white background. Follow the blank layout guide if supplied.
-Left 36%: narrow sidebar with ${o?'outfit title, design profile, silhouette, occasion and themes':'name, personality profile, archetype, role and themes'} beside a tall full-length illustration of ${o?'the unsupported ensemble including footwear':'the character wearing the design, hair to soles'}.
-Upper center: four aligned, equally scaled uncropped views of the same ${o?'outfit alone':'dressed character'} — front, three-quarter, exact side and rear. Upper right: two columns by three rows of ${o?'garment close-ups showing neckline, edges, seams, closures, folds and trim':'head studies with different expressions and consistent identity'}.
-Middle below turnaround: five isolated signature accessory or component studies alongside five material and construction studies.
-Bottom strip: one wide and four small ${o?'layering and transformation studies of the same pieces':'distinctive anatomy and transformation studies from the reference, using identifying details if no transformation exists'}, eight color swatches, then brief notes on ${o?'fit and movement':'key traits and mannerisms'}.
+${layoutText(o,layout)}
 
-Invent an original outfit. Garment expression only: ${exp}. Blend influences intuitively.
+${direction}${tasks[source]} Garment expression only: ${exp}. Blend influences intuitively.
 ${styles.length?cfg.mode+' — '+styles.join(' / '):''}
-${modeRules(o)[modes.indexOf(cfg.mode)]}${diffusionPrompt(cfg.diffusion)}`
+${modeRules(o,source,pair)[modes.indexOf(cfg.mode)]}${diffusionPrompt(cfg.diffusion,pair)}`
 }
 function update(){
  const cfg=configuration(),o=cfg.sheet==='outfit'
@@ -548,14 +618,28 @@ function update(){
  $('fxStatus').textContent=amount?amount+'%':fx.enabled?'Muted':'Off'
  $('value').textContent=expressionText(cfg.expression)
  $('identity').hidden=o
- $('design').hidden=!o
- $('help').textContent=o?'Paste the prompt into your image generator. No character reference needed.':'Attach the original character sheet with your prompt. The template below is an optional layout reference.'
- drawGuide(o)
+ $('design').hidden=!o&&cfg.wardrobe==='new'
+ $('onCharacter').hidden=!o
+ const second=cfg.wardrobe==='second'
+ $('sourceHelp').textContent=second?'Your character sheet sets identity. The second sheet supplies the outfit.':
+  cfg.wardrobe==='new'?'Create a new design fitted to the character on your sheet.':
+  cfg.mode==='Illustration only'?'Keep the outfit and redraw the same character in the selected style.':
+  'Keep the character’s identity and signature details while changing the cut, layers and materials.'
+ $('help').textContent=o?'For clothing alone, use this prompt as is. To dress a character, choose “Apply this style to a character.”':
+  second?'In your image generator, attach your preferred character sheet first and the outfit sheet second.':
+  'In your image generator, attach your preferred character sheet with the prompt. The layout template is optional.'
+ drawGuide(o,cfg.layout)
  $('promptText').value=formatPrompt(cfg)
  $('copy').textContent='Copy prompt'
 }
 for(const id of ['q','group'])$(id).oninput=render
-for(const id of ['sheet','brief','person','mode','slider','extra'])$(id).oninput=update
+for(const id of ['sheet','wardrobe','layout','brief','person','mode','slider','extra'])$(id).oninput=update
+$('onCharacter').onclick=()=>{
+ $('sheet').value='character'
+ $('wardrobe').value='current'
+ update()
+ $('person').focus()
+}
 $('addStyle').onclick=e=>{
  e.stopPropagation()
  $('library').open=true
@@ -588,6 +672,8 @@ function validate(cfg){
  const fx=cfg.diffusion
  const validLevel=l=>Number.isInteger(l?.strength)&&l.strength>=0&&l.strength<=100&&typeof l.locked==='boolean'
  const unique=a=>new Set(a).size===a.length
+ if(cfg.layout!==undefined&&!['full','turn','pair'].includes(cfg.layout))throw Error('Invalid character layout.')
+ if(cfg.wardrobe!==undefined&&!['current','second','new'].includes(cfg.wardrobe))throw Error('Invalid outfit source.')
  if(!['character','outfit'].includes(cfg.sheet)||!modes.includes(cfg.mode)||
     ![cfg.person,cfg.brief,cfg.extra].every(v=>typeof v==='string'&&!/[\r\n]/.test(v))||
     !Number.isInteger(cfg.expression)||Math.abs(cfg.expression)>100||
@@ -604,6 +690,8 @@ function validate(cfg){
 function restore(cfg){
  validate(cfg)
  for(const id of ['sheet','person','brief','mode','extra'])$(id).value=cfg[id]
+ $('layout').value=cfg.layout??'full'
+ $('wardrobe').value=cfg.wardrobe??(cfg.sheet==='character'?'new':'current')
  $('slider').value=cfg.expression
  chosen.clear()
  for(const id of cfg.styles)chosen.add(catalog.get(id))
@@ -658,10 +746,10 @@ function readStyles(text,cfg){
 function invalidPrompt(){
  throw Error('Use a complete Fashionations prompt or JSON backup.')
 }
-function readDiffusion(text){
+function readDiffusion(text,pair){
  if(!text)return {enabled:false,strength:50,locked:false,...defaultStacks()}
  const start=text.match(/^Visual diffusion (\d{1,3})\s*% of garment surface\. Combine active layers in one transition, each at its independent strength\. /i)
- const end=' Keep diffusion confined to garment surfaces, consistent in all views. Preserve silhouette, construction, subject identity, panel boundaries, swatches and text. Keep all other areas unaffected.'
+ const end=' '+diffusionLimit(pair)
  if(!start||!text.endsWith(end))invalidPrompt()
  const fx={enabled:true,strength:Number(start[1]),locked:false,mode:[],medium:[],effect:[]}
  const groups=text.slice(start[0].length,-end.length).split(/ (?=(?:mode|medium|effect)\s*[-–—:])/i)
@@ -692,28 +780,37 @@ function parsePrompt(text){
  const stop=source.indexOf(boundary,lead.length)
  if(!source.startsWith(lead)||stop<0)invalidPrompt()
  const subject=source.slice(lead.length,stop).trim()
- const exp=/Invent an original outfit\. Garment expression only: (Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. Blend influences intuitively\./i.exec(source.slice(stop))
+ const exp=/Garment expression only: (Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. Blend influences intuitively\./i.exec(source.slice(stop))
  if(!exp)invalidPrompt()
+ const before=source.slice(0,stop+exp.index).trimEnd()
+ const task=Object.keys(tasks).find(key=>before.endsWith(tasks[key]))
+ if(!task||(outfit&&task!=='new'))invalidPrompt()
+ const layoutId=outfit?'full':Object.keys(characterLayouts).find(k=>before.slice(stop).includes(characterLayouts[k]+' · '))||'full'
+ const marker=' Outfit brief · '
+ const briefStart=task==='new'?-1:before.indexOf(marker,stop)
+ const brief=briefStart<0?'':before.slice(briefStart+marker.length,-tasks[task].length).trim()
  const cfg={
-  app:'Fashionations',version:1,sheet:outfit?'outfit':'character',
+  app:'Fashionations',version:1,sheet:outfit?'outfit':'character',wardrobe:outfit?'current':task,layout:layoutId,
   person:!outfit&&subject!=='the attached character'?subject:'',
-  brief:outfit?subject:'',expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
+  brief:outfit?subject:brief,expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
   mode:modes[0],styles:[],extra:'',diffusion:readDiffusion('')
  }
  // Reject incomplete or unrelated templates before changing the live form.
  const template=formatPrompt(cfg)
- const layout=template.slice(0,template.lastIndexOf('Invent an original outfit.'))
+ const layout=template.slice(0,template.lastIndexOf('Garment expression only:'))
  const layoutKey=s=>keyText(s).replace(/[–—]/g,'-')
- if(layoutKey(layout)!==layoutKey(source.slice(0,stop+exp.index)))invalidPrompt()
+ // Earlier character TXT files predate the attachment reminder.
+ const legacy=!outfit&&task==='new'&&layoutKey(layout.replace(referenceRules('new'),''))===layoutKey(before)
+ if(!legacy&&layoutKey(layout)!==layoutKey(before))invalidPrompt()
  const rest=source.slice(stop+exp.index+exp[0].length).trim()
- const rules=modeRules(outfit)
+ const rules=modeRules(outfit,task,layoutId==='pair')
  const positions=rules.map(rule=>rest.lastIndexOf(rule))
  const at=Math.max(...positions)
  if(at<0)invalidPrompt()
  const idx=positions.indexOf(at)
  cfg.mode=modes[idx]
  readStyles(rest.slice(0,at).trim(),cfg)
- cfg.diffusion=readDiffusion(rest.slice(at+rules[idx].length).trim().replace(/\s+/g,' '))
+ cfg.diffusion=readDiffusion(rest.slice(at+rules[idx].length).trim().replace(/\s+/g,' '),layoutId==='pair')
  validate(cfg)
  return cfg
 }
@@ -795,6 +892,7 @@ function importText(text){
   $('pasteText').value=''
   const count=cfg.styles.length
   const summary=[$('sheet').selectedOptions[0].text,count+(count===1?' style':' styles'),cfg.mode,expressionText(cfg.expression),'Diffusion '+$('fxStatus').textContent]
+  if(cfg.sheet==='character')summary.splice(1,0,$('wardrobe').selectedOptions[0].text,$('layout').selectedOptions[0].text)
   const note=json?'':(cfg.extra?' Other wording is in Additional influences.':'')+
    (keyText(text)!==keyText($('promptText').value)?' Review the updated prompt before copying.':'')
   notifySetup((json?'Restored the full setup from JSON. ':'Selected · ')+summary.join(' · ')+note)
