@@ -4,6 +4,8 @@
 
 A browser-based fashion prompt builder and companion to [Narrative Hallucinations](https://github.com/SocietiesDeadPoet/Narrative-Hallucinations).
 
+[![Fashionations Alpha. The Blightworn Wanderer and The Living Manuscript Attendant shown side by side with garment details and color palettes.](assets/fashionations-alpha.png)](assets/fashionations-alpha.png)
+
 Download `index.html` and open it in a browser. No installation or API key is required. The app builds prompts locally. You supply the prompt to your preferred image generator.
 
 1. Choose **Character sheet** to style an existing character or **Outfit only** to show the clothes on their own.
