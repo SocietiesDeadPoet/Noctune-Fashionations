@@ -28,6 +28,8 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
 #projects input,#projects select{width:0;min-width:135px;flex:1}
 #projects .files{padding-top:12px;border-top:1px solid #584b50;margin:14px 0 8px}
 #projects button:disabled{opacity:.55;cursor:default}
+#pastePanel{margin:10px 0}
+#pasteText{height:110px;display:block;margin-top:6px}
 #projectStatus{font:14px/1.5 system-ui;overflow-wrap:anywhere;color:#c0e0c1}
 #projectStatus:not(:empty){margin-top:10px}
 #projectStatus.error{color:#ffb8ad}
@@ -68,7 +70,12 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
  <button id=downloadJson>Download JSON</button>
  <button id=shareSetup>Copy setup link</button>
 </div>
-<small>TXT restores the choices in your prompt. JSON and links include the character name and outfit brief, even when hidden. Attach images separately.</small>
+<details id=pastePanel>
+ <summary>Paste a prompt</summary>
+ <label>Fashionations prompt<textarea id=pasteText placeholder="Paste your complete prompt here" rows=4></textarea></label>
+ <button id=applyText>Import pasted prompt</button>
+</details>
+<small>Import selects the settings in your prompt. JSON and links include the character name and outfit brief, even when hidden. Attach images separately.</small>
 <div id=projectStatus role=status></div>
 </section>
 <p id=help></p><details><summary>Sheet template · 16∶9</summary><canvas id=guide width=1680 height=945></canvas><button id=save>Download template PNG</button></details></aside></main>
@@ -512,6 +519,9 @@ function diffusionPrompt(fx){
 function expressionText(n){
  return n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Androgynous'
 }
+function modeRules(o){
+ return ['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.'].map(rule=>rule+' Keep all seams, accessories, materials and colors consistent across views.')
+}
 function formatPrompt(cfg){
  const exp=expressionText(cfg.expression),o=cfg.sheet==='outfit'
  const styles=cfg.styles.map(id=>styleText(catalog.get(id))).concat(cfg.extra.trim()).filter(Boolean)
@@ -529,7 +539,7 @@ Bottom strip: one wide and four small ${o?'layering and transformation studies o
 
 Invent an original outfit. Garment expression only: ${exp}. Blend influences intuitively.
 ${styles.length?cfg.mode+' — '+styles.join(' / '):''}
-${['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.'][modes.indexOf(cfg.mode)]} Keep all seams, accessories, materials and colors consistent across views.${diffusionPrompt(cfg.diffusion)}`
+${modeRules(o)[modes.indexOf(cfg.mode)]}${diffusionPrompt(cfg.diffusion)}`
 }
 function update(){
  const cfg=configuration(),o=cfg.sheet==='outfit'
@@ -599,68 +609,112 @@ function restore(cfg){
  for(const id of cfg.styles)chosen.add(catalog.get(id))
  const fx=cfg.diffusion
  $('fxOn').checked=fx.enabled
+ $('fx').open=fx.enabled
  globalFx.strength=fx.strength
  globalFx.locked=fx.locked
  for(const k of Object.keys(fxOptions))stacks[k]=fx[k].map(({name,strength,locked})=>({name,strength,locked}))
  $('q').value=$('group').value=''
+ $('library').open=false
  buildFx()
  render()
  $('promptText').scrollTop=0
 }
 
-// TXT is the clean generator prompt. Only accept a lossless reconstruction
-// of its wording, with fresh defaults for controls that are absent from TXT.
+// The catalog can contain the same name in different groups. Prefer the
+// full printed entry, then a unique name. Never guess between two matches.
+const keyText=s=>s.trim().replace(/\s+/g,' ').toLowerCase()
+const styleEntries=new Map(rows.map(r=>[styleText(r),r.id]))
+const styleNames=new Map()
+for(const row of rows){
+ const key=keyText(row.name)
+ if(!styleNames.has(key))styleNames.set(key,[])
+ styleNames.get(key).push(row)
+}
+function importedStyle(part){
+ if(styleEntries.has(part))return styleEntries.get(part)
+ const name=part.split(/ - |[–—:]/,1)[0].trim()
+ const matches=styleNames.get(keyText(name))||[]
+ if(matches.length===1)return matches[0].id
+ const full=keyText(part).replace(/ - |[–—:]/, ' — ').replace(/ +/g,' ')
+ const exact=matches.filter(r=>keyText(styleText(r))===full)
+ if(exact.length===1)return exact[0].id
+ const sameCase=matches.filter(r=>r.name===name)
+ return sameCase.length===1?sameCase[0].id:null
+}
+function readStyles(text,cfg){
+ if(!text)return
+ const header=text.match(/^(Clothing and illustration|Clothing only|Illustration only)\s*[-–—:]\s*/i)
+ if(!header||keyText(header[1])!==keyText(cfg.mode))invalidPrompt()
+ const parts=text.slice(header[0].length).split(' / ')
+ const remaining=[],selected=new Set()
+ for(const part of parts){
+  const id=importedStyle(part)
+  if(id&&!selected.has(id))selected.add(id)
+  else remaining.push(part)
+ }
+ cfg.styles=[...selected]
+ cfg.extra=remaining.join(' / ')
+}
+function invalidPrompt(){
+ throw Error('Use a complete Fashionations prompt or JSON backup.')
+}
+function readDiffusion(text){
+ if(!text)return {enabled:false,strength:50,locked:false,...defaultStacks()}
+ const start=text.match(/^Visual diffusion (\d{1,3})\s*% of garment surface\. Combine active layers in one transition, each at its independent strength\. /i)
+ const end=' Keep diffusion confined to garment surfaces, consistent in all views. Preserve silhouette, construction, subject identity, panel boundaries, swatches and text. Keep all other areas unaffected.'
+ if(!start||!text.endsWith(end))invalidPrompt()
+ const fx={enabled:true,strength:Number(start[1]),locked:false,mode:[],medium:[],effect:[]}
+ const groups=text.slice(start[0].length,-end.length).split(/ (?=(?:mode|medium|effect)\s*[-–—:])/i)
+ for(const group of groups){
+  const heading=group.match(/^(mode|medium|effect)\s*[-–—:]\s*/i)
+  if(!heading)invalidPrompt()
+  const k=heading[1].toLowerCase()
+  for(const item of group.slice(heading[0].length).split(' + ')){
+   const m=item.match(/^([^%]+?) (\d{1,3})\s*%(?: \([^()]*\))?$/)
+   if(!m)invalidPrompt()
+   const name=fxOptions[k].find(n=>keyText(n)===keyText(m[1]))
+   if(!name)throw Error('Unknown diffusion '+k+'.')
+   fx[k].push({...layer(name),strength:Number(m[2])})
+  }
+ }
+ return fx
+}
+
+// Find the settings by their labels instead of counting lines. Copying from
+// a chat or editor can wrap lines or remove entire blank paragraphs.
 function parsePrompt(text){
- const source=text.replace(/\r\n?/g,'\n').trim()
- const lines=source.split('\n')
- const outfit=lines[0].match(/^Create an outfit-only sheet\.\s?(.*)$/)
- const character=lines[0].match(/^Create a character fashion sheet for (.*)\.$/)
- const i=lines.findIndex(line=>line.startsWith('Invent an original outfit. Garment expression only: '))
- const exp=lines[i]?.match(/only: (Androgynous|(\d{1,3})% toward (masculine|feminine))\. Blend influences intuitively\.$/)
- const fail=()=>{throw Error('Use a complete Fashionations prompt TXT or a JSON backup.')}
- if((!outfit&&!character)||!exp||!lines[i+2])fail()
+ const source=text.trim().replace(/\r\n?/g,'\n')
+  .replace(/^\x60{3}(?:txt|text|plaintext)?\n([\s\S]*)\n\x60{3}$/i,'$1')
+  .split('\n').map(line=>line.trim()).filter(Boolean).join(' ')
+ const outfit=source.startsWith('Create an outfit-only sheet.')
+ const lead=outfit?'Create an outfit-only sheet.':'Create a character fashion sheet for '
+ const boundary=outfit?' Show only garments and accessories':'. Highest priority in every view:'
+ const stop=source.indexOf(boundary,lead.length)
+ if(!source.startsWith(lead)||stop<0)invalidPrompt()
+ const subject=source.slice(lead.length,stop).trim()
+ const exp=/Invent an original outfit\. Garment expression only: (Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. Blend influences intuitively\./i.exec(source.slice(stop))
+ if(!exp)invalidPrompt()
  const cfg={
   app:'Fashionations',version:1,sheet:outfit?'outfit':'character',
-  person:character&&character[1]!=='the attached character'?character[1]:'',
-  brief:outfit?outfit[1]:'',expression:Number(exp[2]||0)*(exp[3]==='masculine'?-1:1),
-  mode:modes[0],styles:[],extra:'',
-  diffusion:{enabled:false,strength:50,locked:false,...defaultStacks()}
+  person:!outfit&&subject!=='the attached character'?subject:'',
+  brief:outfit?subject:'',expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
+  mode:modes[0],styles:[],extra:'',diffusion:readDiffusion('')
  }
- const modeIndex=['Use the influences for garment','Use influences only for clothing','Use influences only for rendering']
-  .findIndex(prefix=>lines[i+2].startsWith(prefix))
- cfg.mode=modes[modeIndex]
- if(lines[i+1]){
-  const prefix=cfg.mode+' — '
-  if(!lines[i+1].startsWith(prefix))fail()
-  const parts=lines[i+1].slice(prefix.length).split(' / ')
-  const lookup=new Map(rows.map(r=>[styleText(r),r.id]))
-  let j=0
-  for(;j<parts.length;j++){
-   const id=lookup.get(parts[j])
-   if(!id||cfg.styles.includes(id))break
-   cfg.styles.push(id)
-  }
-  cfg.extra=parts.slice(j).join(' / ')
- }
- const amount=lines[i+4]?.match(/^Visual diffusion (\d{1,3})% of garment surface\./)
- if(amount){
-  const fx=cfg.diffusion
-  fx.enabled=true
-  fx.strength=Number(amount[1])
-  for(const k of Object.keys(fxOptions))fx[k]=[]
-  for(const line of lines.slice(i+5,-1)){
-   const group=line.match(/^(mode|medium|effect) — (.+)$/)
-   if(!group)fail()
-   for(const item of group[2].split(' + ')){
-    const m=item.match(/^(.+?) (\d{1,3})% \(.+\)$/)
-    if(!m)fail()
-    fx[group[1]].push({name:m[1],strength:Number(m[2]),locked:false})
-   }
-  }
- }
+ // Reject incomplete or unrelated templates before changing the live form.
+ const template=formatPrompt(cfg)
+ const layout=template.slice(0,template.lastIndexOf('Invent an original outfit.'))
+ const layoutKey=s=>keyText(s).replace(/[–—]/g,'-')
+ if(layoutKey(layout)!==layoutKey(source.slice(0,stop+exp.index)))invalidPrompt()
+ const rest=source.slice(stop+exp.index+exp[0].length).trim()
+ const rules=modeRules(outfit)
+ const positions=rules.map(rule=>rest.lastIndexOf(rule))
+ const at=Math.max(...positions)
+ if(at<0)invalidPrompt()
+ const idx=positions.indexOf(at)
+ cfg.mode=modes[idx]
+ readStyles(rest.slice(0,at).trim(),cfg)
+ cfg.diffusion=readDiffusion(rest.slice(at+rules[idx].length).trim().replace(/\s+/g,' '))
  validate(cfg)
- const normalize=s=>s.split('\n').map(line=>line.trimEnd()).join('\n')
- if(normalize(formatPrompt(cfg))!==normalize(source))fail()
  return cfg
 }
 
@@ -729,6 +783,26 @@ function downloadSetup(json){
 }
 $('downloadJson').onclick=()=>downloadSetup(true)
 $('downloadTxt').onclick=()=>downloadSetup(false)
+function importText(text){
+ try{
+  if(new Blob([text]).size>maxBytes)throw Error(sizeError)
+  const json=text.trimStart().startsWith('{')
+  const cfg=json?JSON.parse(text):parsePrompt(text)
+  restore(cfg)
+  $('projectName').value=''
+  selectSave('')
+  $('pastePanel').open=false
+  $('pasteText').value=''
+  const count=cfg.styles.length
+  const summary=[$('sheet').selectedOptions[0].text,count+(count===1?' style':' styles'),cfg.mode,expressionText(cfg.expression),'Diffusion '+$('fxStatus').textContent]
+  const note=json?'':(cfg.extra?' Other wording is in Additional influences.':'')+
+   (keyText(text)!==keyText($('promptText').value)?' Review the updated prompt before copying.':'')
+  notifySetup((json?'Restored the full setup from JSON. ':'Selected · ')+summary.join(' · ')+note)
+ }catch(e){
+  notifySetup((e instanceof SyntaxError?'Invalid JSON file.':e.message)+' Current settings are unchanged.',true)
+ }
+}
+$('applyText').onclick=()=>importText($('pasteText').value)
 $('importSetup').onclick=()=>$('importFile').click()
 $('importFile').onchange=async()=>{
  const file=$('importFile').files[0]
@@ -737,14 +811,9 @@ $('importFile').onchange=async()=>{
  $('importSetup').disabled=true
  try{
   if(file.size>maxBytes)throw Error(sizeError)
-  const text=(await file.text()).trim()
-  const json=text.startsWith('{')
-  restore(json?JSON.parse(text):parsePrompt(text))
-  $('projectName').value=''
-  selectSave('')
-  notifySetup(json?'Restored the full setup from JSON.':'Restored prompt choices from TXT. Locks and hidden settings reset to defaults.')
+  importText(await file.text())
  }catch(e){
-  notifySetup((e instanceof SyntaxError?'Invalid JSON file.':e.message)+' Current settings are unchanged.',true)
+  notifySetup(e.message+' Current settings are unchanged.',true)
  }finally{$('importSetup').disabled=false}
 }
 

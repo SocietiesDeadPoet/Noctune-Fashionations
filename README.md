@@ -21,7 +21,9 @@ Under the prompt, enter a setup name and choose **Save**. Select a saved setup a
 
 - **Download JSON** saves the full setup, including both sheet inputs, style order, garment expression, typed influences and every diffusion layer, strength and lock. Keep a JSON backup before clearing browser data or switching devices.
 - **Download TXT** saves exactly the text in the prompt box, ready for your image generator.
-- **Import TXT / JSON** opens a Fashionations backup or a complete Fashionations prompt, including prompts copied from the previous release. TXT restores only choices expressed in the prompt. Locks, muted layers and hidden fields return to defaults. Incompatible files leave the current setup unchanged.
+- **Import TXT / JSON** or **Paste a prompt** to select the sheet type, character or outfit brief, style mix, application mode, garment expression and active diffusion layers. For pasted text, choose **Import pasted prompt**. Diffusion opens when enabled.
+- Use a complete Fashionations prompt. Imports recognize wrapped lines and alternative dash separators. Styles match by full entry or unambiguous name, even after custom text. Unrecognized or ambiguous entries go into **Additional influences**. If you shortened a description, check the preview because the app uses current catalog wording.
+- TXT only restores choices expressed in the prompt. Use JSON to preserve locks, muted layers and hidden fields. Incompatible files leave the current setup unchanged.
 - **Copy setup link** opens the same choices in the live app. Anyone with the link can read all typed settings, including the character name and outfit brief. For long setups, share the JSON file.
 
 Reference images stay separate. To reuse an outfit setup for a character, load it, switch to **Character sheet**, enter the character name and attach the reference sheets in your image generator.

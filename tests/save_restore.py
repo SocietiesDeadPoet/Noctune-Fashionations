@@ -88,6 +88,57 @@ def check(browser):
         upload(page, bad)
         assert 'unchanged' in page.inner_text('#projectStatus')
         assert cfg() == expected and prompt() == text
+    # Verify the visible controls, not just the regenerated prompt. A style
+    # with a shorter description used to hide every later style from the UI.
+    names = ['Biomechanical Horror', 'Persian miniature', 'Retro 1960s anime']
+    sample = page.evaluate('''names=>{
+      const c=configuration()
+      c.styles=names.map(name=>rows.find(r=>r.name===name).id)
+      c.extra=''
+      return formatPrompt(c)
+    }''', names)
+    page.click('#clear')
+    page.select_option('#sheet', 'character')
+    page.select_option('#mode', 'Illustration only')
+    page.fill('#slider', '22')
+    page.uncheck('#fxOn')
+    page.click('#fx summary')
+    shortened = sample.replace('intricate manuscript composition and ornament',
+                               'intricate ornament / silver trim')
+    copied = shortened.replace(' — ', ' - ').replace(' / ', ' /\n').replace('\n\n', '\n')
+    upload(page, copied.encode(), 'outfit.txt')
+    assert page.input_value('#sheet') == 'outfit' and page.input_value('#brief') == 'Velvet Alibi'
+    assert page.input_value('#slider') == '-100'
+    assert page.input_value('#mode') == 'Clothing and illustration'
+    assert page.locator('#picked button').all_text_contents() == [name+' ×' for name in names]
+    assert sorted(page.locator('#grid [aria-pressed=true] b').all_text_contents()) == sorted(names)
+    assert page.input_value('#extra') == 'silver trim'
+    assert page.is_checked('#fxOn') and page.is_visible('#fxControls')
+    for kind, name, strength in [('mode', 'Hybrid', '100'), ('medium', 'Organic growth', '57'),
+                                 ('effect', 'Particle Dispersion', '30')]:
+        assert page.get_by_label('Diffusion '+kind, exact=True).input_value() == name
+        assert page.get_by_label(name+' strength', exact=True).input_value() == strength
+    assert page.get_by_label('Global intensity strength', exact=True).input_value() == '85'
+    page.click('#pastePanel summary')
+    page.fill('#pasteText', sample)
+    page.click('#applyText')
+    assert prompt() == sample and page.input_value('#extra') == ''
+    assert page.locator('#grid [aria-pressed=true]').count() == 3
+    upload(page, sample.replace('Hybrid 100%', 'Hybrid 101%').encode(), 'bad.txt')
+    assert prompt() == sample and 'unchanged' in page.inner_text('#projectStatus')
+    character = page.evaluate('''()=>{
+      const c=configuration()
+      c.sheet='character';c.person='Aislynn';c.mode='Clothing only';c.expression=76
+      c.styles=[];c.diffusion.enabled=false
+      return formatPrompt(c)
+    }''')
+    upload(page, character.encode(), 'character.txt')
+    assert page.input_value('#person') == 'Aislynn' and page.is_visible('#identity')
+    assert not page.is_checked('#fxOn') and not page.is_visible('#fxControls')
+    assert page.input_value('#mode') == 'Clothing only' and page.input_value('#slider') == '76'
+    assert not page.locator('#picked button').count()
+    assert prompt() == character
+    upload(page, backup)
     page.evaluate("Object.defineProperty(navigator,'clipboard',{value:{writeText:t=>window.copied=t}})")
     page.click('#shareSetup')
     link = page.evaluate('window.copied')
