@@ -1,0 +1,490 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Noctune Fashionations</title>
+<style>
+*{box-sizing:border-box}body{background:#171519;color:#f7ecdf;font:16px/1.5 Georgia;margin:4vw auto;width:92%;max-width:1240px}small,label,button,input,select,textarea,footer{font:14px/1.5 system-ui}small,footer,a{color:#d8b992}h1{font:normal clamp(36px,6vw,74px) Georgia;margin:6px 0 24px}main{display:grid;grid-template-columns:1.6fr 1fr;gap:28px}section,aside{border-top:1px solid #967656;padding-top:18px}input,select,textarea,button{background:#28232a;color:inherit;border:1px solid #584b50;border-radius:6px;padding:10px;max-width:100%}input,textarea{width:100%;accent-color:#dcab8a}button{cursor:pointer;text-align:left}button:hover,button[aria-pressed=true]{border-color:#eab98e;background:#572438}b{font:21px Georgia;display:block;margin:6px 0}#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:68vh;overflow:auto;margin-top:12px}#grid button{font-family:Georgia;font-size:16px}#grid span{display:block;font:13px/1.45 system-ui;color:#d8cdd0}#picked button{padding:4px 8px;margin:3px}label{display:block;margin:12px 0}textarea{height:210px}#copy{background:#e7c49e;color:#221821}footer{margin-top:28px} @media(max-width:800px){main,#grid{grid-template-columns:1fr}#grid{max-height:42vh}}
+summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;border:1px solid #584b50;border-radius:6px}summary small{float:right}#grid{grid-template-columns:1fr;max-height:min(30vh,260px);gap:4px}#grid b{font-size:16px;margin:0}#grid small{float:right;font-size:11px}section,aside{min-width:0}textarea{height:300px}
+@media(min-width:801px){main{grid-template-columns:1fr 1fr}}
+[hidden]{display:none}#guide{width:100%;display:block;margin:8px 0}#fx input[type=checkbox]{width:auto}#fx button,#fx select{padding:6px}#fx fieldset{min-width:0;border:1px solid #584b50;margin:10px 0}#fx legend{color:#d8b992}.fxrow{display:flex;align-items:center;gap:5px;margin:6px 0;flex-wrap:wrap}.fxrow select,.fxrow input[type=range]{flex:1;min-width:100px}.fxrow output{min-width:44px;text-align:right}.fxrow label{margin:0}#fx button:disabled{opacity:.5;cursor:default}</style>
+<small>N O C T U N E　 /　 COSTUME STUDIO</small><h1>Fashionations</h1>
+<main><section><label>Sheet type <select id=sheet><option value=character>Character sheet</option><option value=outfit>Outfit only</option></select></label>
+<div id=identity><small>◆　CHARACTER PRESERVATION　 /　 ALWAYS ON</small>
+<label>Character from your reference sheet<input id=person value="Elias Crossheart"></label></div><label id=design hidden>Outfit name or brief (optional)<input id=brief placeholder="Midnight opera coat"></label>
+<label>Apply selected styles to <select id=mode><option>Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
+<details id=library><summary>Art styles <small id=total></small></summary><label>Search styles, techniques and descriptions<input id=q type=search placeholder="Try Expressionism"></label>
+<select id=group aria-label="Category"><option value="">All categories</option></select> <small id=count></small>
+<div id=grid></div></details><button type=button id=randomize style="margin:8px 0" title="Replace your selection with three random styles">⚄ Randomize styles</button><div id=picked aria-live=polite></div>
+<details id=fx><summary>Visual diffusion <small id=fxStatus>Off</small></summary>
+<label><input id=fxOn type=checkbox> Enable visual diffusion</label>
+<div id=fxBody hidden><small>Global intensity sets how much of the outfit changes. Each layer has its own strength. Zero mutes it. Locks protect settings from dice rolls.</small>
+<div id=fxControls></div><button id=rollFx>⚄ Randomize diffusion</button></div></details>
+<label>Additional influences<input id=extra placeholder="Silver moth, midnight rain"></label>
+<label>Garment expression · <output id=value></output><input type=range min=-100 max=100 value=0 id=slider>Masculine <span style="float:right">Feminine</span></label>
+</section><aside><label>Fashion sheet prompt<textarea readonly id=promptText></textarea></label>
+<button id=copy>Copy prompt</button> <button id=clear>Clear styles</button>
+<p id=help></p><details><summary>Sheet template · 16∶9</summary><canvas id=guide width=1680 height=945></canvas><button id=save>Download template PNG</button></details></aside></main>
+<footer>Style catalog from <a href="https://github.com/SocietiesDeadPoet/Narrative-Hallucinations/blob/ce27096/catalog.js">Narrative Hallucinations · ce27096</a></footer>
+<script>
+// Original descriptive catalog. Entries are movements, techniques, media or thematic variants, not claims of artist affiliation.
+const NH_CATALOG = {
+"Art movements": {
+"Classical and historical": "Renaissance|balanced perspective, classical anatomy and humanist composition;Baroque|dramatic movement, rich detail and theatrical contrast;Rococo|airy ornament, intimate scenes and delicate pastel decoration;Neoclassicism|classical order, clarity and sculptural restraint;Romanticism|sublime nature, emotional scale and dramatic atmosphere;Pre-Raphaelite|precise natural detail, jewel colors and medieval symbolism;Academic realism|carefully modeled forms and formal composition",
+"Impressionism and color": "Impressionism|broken brushwork, changing light and fleeting perception;French Impressionism|open-air observations and luminous broken color;American Impressionism|sunlit landscapes and loose painterly observation;Post-Impressionism|expressive color, structure and personal symbolism;Neo-Impressionism|systematic optically mixed color;Pointillism|discrete colored dots that merge optically;Chromatic Pointillism|small separate complementary color dots;Monochromatic Pointillism|tone and form built from dots of one hue;Digital Pointillism|precise digital dot marks and optical blending;Divisionism|separated color strokes and optical mixing;Fauvism|bold non-naturalistic color and simplified forms",
+"Expression and abstraction": "Expressionism|distortion, intense color and expressive gesture;Abstract Expressionism|energetic nonrepresentational gesture and layered color;Neo-Expressionism|raw figurative forms and forceful painterly marks;Color Field|large fields of luminous color;Lyrical Abstraction|flowing expressive nonfigurative forms;Geometric Abstraction|ordered shapes and spatial relationships;Minimalism|essential forms and negative space;Suprematism|floating elementary geometric forms;Constructivism|dynamic geometric structures and industrial design;De Stijl|orthogonal composition and primary color;Op Art|optical interference and perceptual patterns",
+"Cubism and experimental": "Cubism|fragmented simultaneous viewpoints;Analytical Cubism|faceted overlapping planes and subdued palette;Synthetic Cubism|bold constructed shapes and collage-like surfaces;Orphism|rhythmic abstraction and luminous color circles;Futurism|dynamic motion and machine-age forms;Dada|unexpected juxtapositions and anti-conventional composition;Surrealism|dream logic and meaningful impossible relationships;Biomorphic Surrealism|fluid organic abstract forms;Metaphysical painting|uncanny empty spaces and ambiguous objects;Abstract Surrealism|nonliteral dreamlike transformations;Magical Realism|extraordinary elements made believable in a recognizable world;Symbolism|meaningful visual metaphors and evocative motifs",
+"Decorative and design": "Art Nouveau|flowing natural lines and integrated ornament;Art Deco|streamlined symmetry, geometric luxury and metallic accents;Gothic|pointed forms, intricate tracery and vertical drama;Gothic Revival|historic Gothic forms reinterpreted in later architecture;Gothic Romanticism|melancholy atmosphere and mysterious ruins;Byzantine|gold grounds, stylized sacred forms and mosaics;Arts and Crafts|handcrafted patterns and natural motifs;Bauhaus|functional geometry and clear modernist form",
+"Modern and contemporary": "Pop Art|bold everyday imagery, flat color and graphic repetition;British Pop|collage-like mass-culture imagery;American Pop|bold graphic consumer imagery and serial forms;Neo-Pop|contemporary playful graphic iconography;Street Art|mural-scale marks and urban textures;Social Realism|grounded depiction of ordinary social life;Photorealism|precise photographic observation in art;Hyperrealism|extraordinary material and optical detail;Brutalism|monumental raw concrete and mass;Psychedelic|intense color, fluid pattern and perceptual transformation"
+},
+"Media and techniques":{
+"Painting media":"Oil painting|layered rich pigment and subtle blending;Acrylic|crisp fast-drying color and layered opaque surfaces;Watercolor|transparent washes, paper grain and fluid edges;Gouache|matte opaque color and graphic clarity;Tempera|fine matte detail and controlled layers;Pastel|soft powdery marks and blended colors;Encaustic|luminous layered wax and textured surface;Fresco|pigment embedded in plaster;Digital painting|controlled digital brushes and rich painterly rendering",
+"Painting techniques":"Wet-on-wet|soft blending of fresh paint into fresh paint;Happy Little Landscapes|wet-on-wet oil landscape, soft skies, fan-brush trees, palette-knife mountains and reflective lakes;Alla prima|direct fresh brushwork in a single painting session;Impasto|thick raised pigment and visible textured strokes;Glazing|translucent layers create optical depth;Chiaroscuro|strong light-dark modeling of form;Tenebrism|deep darkness with concentrated dramatic illumination;Sfumato|soft imperceptible transitions and smoky edges;Grisaille|monochromatic tonal modeling;Dry brush|broken textured pigment over the surface;Watercolor wet-on-dry|defined transparent strokes on dry paper;Granulation|pigment settling into visible paper texture;Scumbling|thin broken opaque layers over underlying color",
+"Drawing and printmaking":"Charcoal|powdery dark masses and soft smudged transitions;Graphite|fine pencil marks and controlled shading;Stippling|tonal shading using individual dots;Crosshatching|intersecting directional lines to build volume;Ink wash|expressive diluted ink and brush marks;Pen and ink|crisp expressive linework;Contour drawing|emphasis on continuous outlines;Woodcut|bold carved relief marks and strong contrast;Linocut|graphic relief-print blocks and carved texture;Etching|fine incised print lines;Engraving|precise directional engraved marks;Lithography|print textures and subtle tonal transitions;Screen printing|flat layered ink colors and crisp forms",
+"Mixed and digital media":"Collage|assembled paper-like materials and purposeful joins;Photomontage|integrated photographic fragments;Assemblage|constructed objects and material juxtaposition;Mosaic|small arranged tesserae and luminous color;Stained glass|colored translucent sections with lead-like divisions;Pixel Art|intentional pixel clusters and limited palette;Voxel Art|three-dimensional cubic units;Low Poly|simplified polygonal surfaces and faceted forms;Fractal Art|recursive mathematical patterns;Glitch Art|controlled digital artifacts and broken signals;Vector Art|clean scalable-looking graphic shapes;Cinematic photography|film-like lighting, lens behavior and staging;Editorial illustration|clear visual interpretation of an idea;Storybook illustration|narrative clarity and evocative hand-rendered textures;Concept art|designed world, character and material storytelling"
+},
+"Surrealism interpretation":{
+"Interpretation":"Aesthetic|dreamlike atmosphere, symbolic imagery and painterly realism;Structural|alter geometry, gravity, scale or spatial laws visibly;Conceptual|give abstract relationships observable physical consequences;Typographic|make letterform shapes participate in the world and transform reality;Narrative|make impossible events convey a coherent visual story;Biomechanical nightmare|fuse organic and mechanical architecture, skeletal forms, dark monochrome textures and unsettling airbrushed transitions"
+},
+"Fantasy":{
+"Fantasy worlds":"High Fantasy|legendary realms and mythic magic;Dark Fantasy|curses, haunting worlds and uncertain supernatural forces;Low Fantasy|restrained magic within a recognizable reality;Mythological|myths, legendary beings and ritual imagery;Epic Fantasy|large-scale mythical conflict and monumental worlds;Sword and Sorcery|individual adventure in magical settings;Historical Fantasy|period material culture with supernatural alterations;Urban Fantasy|supernatural life within modern cities;Ethereal Fantasy|luminous spiritual and dreamlike realms;Cosmic Fantasy|celestial beings and mythical dimensions;Fairy Tale|archetypal enchanted places and symbolic transformations;Folkloric Fantasy|original local-legend-inspired creatures and stories;Science Fantasy|technological and magical systems coexist;Biomechanical Fantasy|fantastical organic-mechanical life;Gothic Fantasy|mysterious cathedrals, shadow and dramatic romance;Portal Fantasy|thresholds linking distinct realms"
+},
+"Science fiction":{
+"Speculative worlds":"Hard Sci-Fi|plausible speculative science, engineering and materials;Soft Sci-Fi|social and human consequences of technology;Space Opera|interstellar civilizations and monumental spacecraft;Military Sci-Fi|fictional futuristic armed forces and equipment;Cyberpunk|advanced cybernetics and stratified urban life;Biopunk|engineered biology and living technology;Steampunk|Victorian-era steam and intricate machinery;Dieselpunk|interwar industrial technology and design;Atompunk|atomic-age retrofuture;Solarpunk|ecological infrastructure and renewable technology;Nanopunk|adaptive microscopic technology and emergent materials;Cassette Futurism|analog electronics and retro computer interfaces;Post-Apocalyptic|collapsed infrastructure and adaptive societies;Cosmic Horror|unfathomable alien scale and unsettling implications;Transhumanism|speculative body and mind extensions where identity allows;Alien Civilizations|original nonhuman culture, habitat and technology;Retro-Futurism|past visions of the future;Time Travel|overlapping temporal realities;First Contact|encounter with unfamiliar intelligent life;Terraforming|transformed planet-scale landscapes;Biological science fiction|plausible organisms and ecological technology"
+},
+"Cultural fusion":{
+"Culture and craftsmanship":"Japanese|use period-appropriate Japanese materials, architecture and craft;Chinese|draw on specific Chinese historical and regional design traditions;Korean|draw on Korean architecture, craft and costume where appropriate;South Asian|respect specific regional South Asian traditions and material culture;Persian|draw on Persian architecture, pattern and manuscript traditions;Arabian|draw on distinct Arabian regional art and architecture;Ottoman|draw on Ottoman-era craft and architecture;North African|draw on specific regional North African design;West African|draw on specific West African visual and craft traditions;East African|draw on specific East African traditions;Nordic|draw on appropriate Nordic design and period craft;Celtic|draw on historically situated Celtic motifs and craft;Mediterranean|draw on specific Mediterranean regional materials;Central European|draw on specific Central European design traditions;Slavic|draw on relevant regional Slavic craft and folklore;North American|draw on specified North American regional traditions;Latin American|draw on specific Latin American regional traditions;Oceanic|draw on specific Pacific regional traditions respectfully;Ukiyo-e|Japanese woodblock print composition and line;Sumi-e|Japanese ink painting and negative space;Chinese ink wash|expressive ink landscape and brush economy;Persian miniature|intricate manuscript composition and ornament;Mughal miniature|refined historic South Asian court painting"
+},
+"Anime and comics":{
+"Demographic and narrative influences":"Shonen|youthful adventure energy and action conventions;Shojo|expressive relationships and delicate emotional motifs;Seinen|mature nuanced visual storytelling;Josei|adult interpersonal drama and grounded expression;Kodomomuke|clear approachable character silhouettes;Isekai|world-crossing adventure;Mecha|original mechanical designs and dynamic scale;Magical girl|transformation imagery and magical motifs;Slice of life|subtle everyday observation;Sports anime|dynamic athletic composition;Supernatural anime|otherworldly events and tension;Gekiga|dramatic realistic manga sensibility",
+"Visual and production techniques":"Chibi|stylized miniature proportions only for original characters or explicit adaptation;Cel shading|defined flat light and shadow shapes;Hand-painted anime backgrounds|rich painted scenery behind clear character silhouettes;Manga screentones|patterned grayscale shading;Manga ink|expressive black linework and contrast;Speed lines|directional lines imply movement;Impact frames|graphic visual emphasis at key motion moments;Motion smears|stylized motion marks without permanent anatomical change;Retro 1960s anime|limited animation-era line and color conventions;Retro 1980s anime|hand-drawn cel-era line and painted backgrounds;Retro 1990s anime|traditional cel rendering and atmospheric tonal design;2000s digital anime|early digital color and clean lines;Contemporary anime|refined modern lighting and detailed rendering;Western comic illustration|bold linework and sequential-art clarity;European graphic novel|detailed illustrative composition and narrative atmosphere"
+},
+"Typography interpretation":{
+"Glyph properties":"Glyph fidelity|preserve recognizable source letterform construction and readable wording;Structural|translate glyph geometry into architecture and object forms;Material|transfer surface, texture and construction material;Chromatic|transfer source palette only when requested and compatible with color locks;Cultural|interpret design motifs through relevant contextual craftsmanship;Symbolic|manifest implied meanings as scene phenomena;Atmospheric|transfer visual mood and rhythm;Organic|translate curves and structure into growth patterns;Mechanical|translate glyph geometry into engineered structures;Spatial|translate letterform relationships into dimensional perspective and scale"
+}
+};
+const NH_SURREAL_GROUP="Surrealism interpretation";
+const NH_TYPE_GROUP="Typography interpretation";
+const NH_NEW_STYLES=new Set();
+function extendCatalog(group,family,rows){
+ NH_CATALOG[group][family]=rows.map(([name,description])=>{
+  NH_NEW_STYLES.add(group+'/'+name);
+  return name+'|'+description;
+ }).join(';');
+}
+extendCatalog('Art movements','Optical color and light',[
+ ['Italian Divisionism','fine threads of complementary color build luminous atmospheric scenes'],
+ ['Luminism','still air, smooth water and fine gradations of luminous sky'],
+ ['Tonalism','a narrow value range and atmospheric veils unify silhouettes'],
+ ['Op art','repeating geometric contrasts create optical vibration']
+]);
+extendCatalog('Media and techniques','Traditional crafts',[
+ ['European porcelain sculpture','Meissen-inspired hard-paste modeling, Dresden openwork lace, hand-painted enamels and burnished gilt edges'],
+ ['Wood carving','grain-led chisel cuts, carved planes, deep undercuts and polished high points'],
+ ['Embroidery','directional threadwork, couched outlines and layered satin stitches on a woven ground']
+]);
+extendCatalog('Media and techniques','Landscape and surface',[
+ ['Bob Ross wet-on-wet landscape','blend soft skies into wet oils and build distant ridges, knife highlights and fan-brush foliage'],
+ ['Palette knife impasto','thick planes of paint catch grazing light along raised edges'],
+ ['Stipple engraving','cut dot clusters build shadows on bare paper'],
+ ['Cyanotype','Prussian blue contact print with pale silhouettes and exposed grain'],
+ ['Scratchboard','fine white incisions reveal highlights in black ink']
+]);
+extendCatalog('Science fiction','Biomechanical subgenres',[
+ ['H. R. Giger biomechanical surrealism','continuous ribbed anatomy, vertebral conduits and airbrushed graphite shadows fuse body and architecture'],
+ ['Hydraulic biomechanism','piston tendons and fluid channels grow directly into joint structures'],
+ ['Porcelain biomechanism','translucent ceramic bone forms threaded with articulated capillaries'],
+ ['Oceanic biomechanism','gill vents, flexible metal fins and pressure valves form a single anatomy']
+]);
+extendCatalog('Anime and comics','Animation and sequential art',[
+ ['Horror manga engraving','hairline crosshatching, dense black shadows and unnervingly precise textures'],
+ ['Sumi-e manga','dry brush contours and diluted ink washes with dramatic negative space'],
+ ['Mecha cutaway','legible mechanical layers, hinge logic and precise cel highlights'],
+ ['Pastel magical girl','flowing contours, jewel accents and layered transformation light'],
+ ['Idol','expressive idol-performance anime rendering, sparkling highlights, rhythmic graphic accents and character-adaptive stage fashion where compatible with wardrobe; preserve identity, gender, anatomy, cast and selected pose'],
+ ['Noir manga','deep ink silhouettes, oblique lighting and dense screentone']
+]);
+extendCatalog('Art movements','Dark Romanticism and Gothic traditions',[
+ ['Dark Romanticism','use the sublime, moral ambiguity and an uneasy attachment between a figure and its surroundings'],
+ ['Apocalyptic Romanticism','shape vast skies, monumental scale and turbulent light around a human response to catastrophe'],
+ ['Infernal Gothic','weave ember light, deep vertical shadows and weathered tracery into the composition'],
+ ['Gothic Horror','suggest a hidden threat through obstructed views, decaying surfaces and narrow pools of light'],
+ ['Religious Horror','draw unease from ritual, devotion and the relationship between sacred symbols and the scene'],
+ ['Classical Macabre','balance solemn figure studies, measured drapery, vanitas motifs and sculptural light'],
+ ['Dark Baroque','carve turbulent deep space with dramatic light, sweeping drapery and pools of umber shadow'],
+ ['Gothic sublime','contrast fragile figures against immense ruins, shifting weather and distant light'],
+ ['Gothic revival portraiture','frame individual character studies with carved tracery and jewel-toned period details'],
+ ['Southern Gothic','use weathered domestic spaces, humid light and the tension of familiar objects'],
+ ['Victorian Gothic','build suspense through period silhouettes, layered interiors and atmospheric perspective'],
+ ['Romantic nocturne','shape a restrained night palette around a few sources of colored light'],
+ ['Sacred symbolism','translate story-relevant religious motifs into gesture, light and material while respecting the specified tradition']
+]);
+extendCatalog('Fantasy','Dark fantasy traditions',[
+ ['Grimdark Fantasy','build a harsh fantasy world through worn artifacts, fraught alliances and the cost of survival'],
+ ['Grimdark','scarcity, battered materials and visible consequences of conflict'],
+ ['Infernal fantasy','ember light, mineral forms and oppressive heat shape a coherent otherworld']
+]);
+// Dedicated horror genre group; append to keep existing group indices and saved style IDs stable.
+NH_CATALOG.Horror={};
+extendCatalog('Horror',"Psychological & uncanny",[
+ [
+  "Psychological Horror",
+  "create tension through subjective visual uncertainty, contradicting environmental cues and carefully controlled focal hierarchy"
+ ],
+ [
+  "Paranoia Horror",
+  "stage the feeling of being observed through interrupted sightlines, suspicious spatial relationships and ambiguous background evidence"
+ ],
+ [
+  "Existential Horror",
+  "make the subject confront overwhelming uncertainty through scale, isolation and the apparent indifference of the world"
+ ],
+ [
+  "Liminal Horror",
+  "make familiar transitional spaces unsettling through unusual proportions, absence of expected activity and unresolved destinations"
+ ],
+ [
+  "Uncanny Horror",
+  "subtly disrupt familiar forms, repeated patterns and ordinary behavior while preserving the subject's defining identity"
+ ],
+ [
+  "Nightmare Horror",
+  "weave disturbing dream logic into the scene through discontinuous spatial relationships and unsettling symbolic connections within the chosen surreal balance"
+ ]
+]);
+extendCatalog('Horror',"Supernatural & folklore",[
+ [
+  "Supernatural Horror",
+  "suggest unexplained presences through environmental responses, unusual light and carefully staged impossible phenomena"
+ ],
+ [
+  "Ghost Story Horror",
+  "imply a lingering presence through spatial traces, interrupted everyday objects and selective spectral translucency"
+ ],
+ [
+  "Gothic Horror",
+  "use oppressive intimacy, concealment, atmospheric light and period-appropriate material detail to build unresolved menace"
+ ],
+ [
+  "Folk Horror",
+  "draw unease from original local legends, landscape, inherited customs and isolation without stereotyping real traditions"
+ ],
+ [
+  "Occult Horror",
+  "use enigmatic symbols, ambiguous ritual objects and coherent otherworldly phenomena specific to the narrative"
+ ],
+ [
+  "Religious Horror",
+  "create tension through the source's specific sacred or profane symbolism, contrasting devotion with unsettling uncertainty"
+ ],
+ [
+  "Haunted House Horror",
+  "let the chosen interior reveal its hidden history through anomalous doors, shifting sightlines, displaced objects and quiet architectural tension"
+ ],
+ [
+  "Urban Legend Horror",
+  "turn ordinary contemporary places and objects into ambiguous evidence of an original whispered legend"
+ ]
+]);
+extendCatalog('Horror',"Cosmic, creature & bodily",[
+ [
+  "Cosmic Horror",
+  "imply incomprehensible scale or alien laws through perspective, distant phenomena and unsettling discrepancies in recognizable reality"
+ ],
+ [
+  "Creature Horror",
+  "design original threatening creatures through coherent silhouettes, behavior, scale and habitat while preserving referenced character identities"
+ ],
+ [
+  "Alien Horror",
+  "use unfamiliar biological forms, alien environments and the uneasy relationship between recognizable and unknown life"
+ ],
+ [
+  "Body Horror",
+  "express fictional bodily unease through authorized transformations, organic material tension or disturbing nonhuman forms without altering locked reference anatomy"
+ ],
+ [
+  "Biomechanical Horror",
+  "merge organic and mechanical forms into unsettling functional anatomy and environments, retaining intrinsic materials and attachment roots"
+ ],
+ [
+  "Biological Horror",
+  "suggest uncontrolled growth, strange ecology and the tension between living systems and their surroundings"
+ ],
+ [
+  "Zombie Horror",
+  "evoke fictional undead or contagion themes through survivor spaces, unsettling movement and coherent original creature design without automatically transforming referenced identities"
+ ]
+]);
+extendCatalog('Horror',"Threat, survival & environment",[
+ [
+  "Slasher Horror",
+  "build fictional pursuit tension with a newly randomized, original slasher identity for each artwork. Independently vary origin, species or body plan, silhouette, face or optional covering, wardrobe, signature threat and visual behavior to fit the scene. Do not default to existing movie villains, recognizable franchise designs, iconic masks or a recurring weapon. This selection authorizes an original fictional antagonist when the story warrants one, unless explicit cast or scene direction excludes it. Otherwise imply the threat. Preserve all supplied identities, roles and other controls"
+ ],
+ [
+  "Survival Horror",
+  "emphasize vulnerability, limited visibility and threatened resources through plausible scene relationships rather than automatically changing the setting"
+ ],
+ [
+  "Apocalyptic Horror",
+  "make large-scale disruption palpable through environmental consequences and the tension between survival and unfamiliar conditions"
+ ],
+ [
+  "Environmental Horror",
+  "make the existing landscape or ecosystem feel threatening through active environmental forces and unusual natural relationships"
+ ],
+ [
+  "Industrial Horror",
+  "develop oppressive material textures, mechanical rhythm, constrained sightlines and unsettling changes in industrial mechanisms"
+ ]
+]);
+extendCatalog('Horror',"Media & hybrid horror",[
+ [
+  "Analog Horror",
+  "use era-appropriate analog signal artifacts, distorted broadcasts and uncertain archival imagery only where compatible with the chosen medium"
+ ],
+ [
+  "Found Footage Horror",
+  "create an observational viewpoint, credible imperfect framing and disturbing off-frame implications without mandatory interface overlays"
+ ],
+ [
+  "Techno Horror",
+  "make technology seem alien or unreliable through contradictory displays, unusual interfaces and coherent unsettling systems"
+ ],
+ [
+  "Digital Horror",
+  "use context-appropriate digital fragmentation, recursive imagery and destabilized virtual spaces"
+ ],
+ [
+  "Horror Noir",
+  "combine noir's contrast and moral ambiguity with concealed threat, respecting independent noir palette and wardrobe controls"
+ ],
+ [
+  "Horror Comedy",
+  "juxtapose amusing and unnerving elements through timing, expression and visual contrast without overriding the chosen emotional balance"
+ ],
+ [
+  "Surreal Horror",
+  "turn familiar visual relationships into meaningful unsettling impossibilities within the user's selected cinematic and surreal balance"
+ ]
+]);
+extendCatalog('Media and techniques','Dramatic light and surface',[
+ ['Extreme chiaroscuro','carve selected planes with brilliant highlights against deep sculpted shadow, preserving essential silhouettes'],
+ ['Directional illumination','anchor cast shadows, rim light and reflected light to one clear source'],
+ ['Oppressive negative space','use a large unbroken field of darkness to compress the visible action'],
+ ['Muted earth palette','temper ochre, sienna and umber with charcoal within the active palette'],
+ ['Wet specular highlights','show thin sharp reflections following damp surfaces and the light source'],
+ ['Aged canvas','let worn linen weave and fine paint cracks show selectively through the pigment'],
+ ['Meticulous material rendering','distinguish metal, cloth, glass and skin by roughness, reflected light and edge quality'],
+ ['Psychological unease','use posture, gaze and spatial tension to imply an unseen disturbance'],
+ ['Symbolic deterioration','let meaningful objects weather and decay with the story while keeping identity and anatomy intact']
+]);
+extendCatalog('Art movements','Ink and pigment',[
+ ['Gilded Ink Gothic','balance delicate Nihonga-inspired modeling with sweeping sumi-e silhouettes, broken Rinpa-inspired gilding and asymmetric negative space. Keep fine contours at the focal point and let peripheral strokes open into paper grain'],
+ ['Cosmic Decay','combine dark romantic realism with heavily textured oil, oxidized highlights and thin rivulets of pigment. Echo distant celestial light in fine surface detail while keeping the chosen setting']
+]);
+extendCatalog('Media and techniques','Ink, pigment and surface',[
+ ['Japanese Ink Wash','alternate pooled black ink, translucent graded washes and tapered dry-brush edges'],
+ ['Aged Washi','show uneven long paper fibers through translucent pigment and leave unpainted areas luminous'],
+ ['Distressed Gold Leaf','break thin reflective foil into irregular islands with fine fissures and glints following the light'],
+ ['Selective Gilded Monochrome','use obsidian and ivory with sparse antique gold and tiny crimson accents where the palette permits'],
+ ['Textured Oil Realism','model form with fine translucent glazes and directional ridges of opaque paint in raking light'],
+ ['Weathered Impasto','break raised pigment ridges with hairline cracks and worn peaks that reveal the underpainting'],
+ ['Oxidized Patina','mottle compatible surfaces with thin mineral deposits concentrated at seams and runoff paths'],
+ ['Oxidized Metallic','favor burnt copper, charcoal and traces of verdigris within the allowed palette'],
+ ['Cosmic Surrealism','suggest celestial depth through points of distant light and softly layered luminous haze within the existing environment']
+]);
+const NH_CATALOG_ROWS=Object.entries(NH_CATALOG).flatMap(([group,sub])=>Object.entries(sub).flatMap(([family,entries])=>entries.split(";").map(entry=>{const [name,description]=entry.split("|");return {id:group+"/"+name,group,family,name,description}})));
+
+const $=id=>document.getElementById(id), rows=NH_CATALOG_ROWS, chosen=new Set()
+for(const g of Object.keys(NH_CATALOG))$('group').add(new Option(g,g))
+document.onkeydown=e=>{if(e.key==='Escape'&&$('library').open){$('library').open=false;document.querySelector('summary').focus()}}
+document.addEventListener('click',e=>{if(!e.composedPath().includes($('library')))$('library').open=false})
+function render(){
+ $('total').textContent=chosen.size?chosen.size+' selected':rows.length+' available'
+ const list=rows.filter(r=>(!$('group').value||r.group===$('group').value)&&Object.values(r).join(' ').toLowerCase().includes($('q').value.trim().toLowerCase()))
+ $('count').textContent=list.length+' of '+rows.length
+ $('grid').replaceChildren()
+ function toggle(r){chosen.has(r)?chosen.delete(r):chosen.add(r);render()}
+ for(const r of list){
+ const btn=document.createElement('button')
+ for(const [tag,v] of [['small',r.family],['b',r.name],['span',r.description]]){let e=document.createElement(tag);e.textContent=v;btn.append(e)}
+ btn.setAttribute('aria-pressed',chosen.has(r));btn.onclick=()=>toggle(r);$('grid').append(btn)}
+ $('picked').replaceChildren()
+ for(const r of chosen){let e=document.createElement('button');e.textContent=r.name+' ×';e.onclick=()=>toggle(r);$('picked').append(e)}
+ update()
+}
+function drawGuide(o){
+ const c=$('guide').getContext('2d')
+ c.fillStyle='white'
+ c.fillRect(0,0,1680,945)
+ c.strokeStyle='#aaa'
+ c.fillStyle='#222'
+ function title(x,y,t,size=18){
+  c.font='bold '+size+'px Georgia, serif'
+  c.fillText(t,x,y)
+ }
+ function line(x,y,w){c.fillStyle='#bbb';c.fillRect(x,y,w,1);c.fillStyle='#222'}
+ function boxes(x,y,w,h,n,labels=[]){
+  const step=(w+12)/n
+  for(let i=0;i<n;i++){
+   const left=x+i*step
+   c.beginPath();c.roundRect(left,y,step-12,h,10);c.stroke()
+   if(labels[i]){
+    c.textAlign='center';title(left+(step-12)/2,y+h+26,labels[i],14);c.textAlign='left'
+   }else line(left+10,y+h+24,step-32)
+  }
+ }
+ line(20,77,230);line(20,110,230)
+ title(20,170,o?'DESIGN PROFILE':'PERSONALITY PROFILE')
+ line(20,182,230)
+ ;(o?['SILHOUETTE','OCCASION','CORE THEMES']:['ARCHETYPE','ROLE','CORE THEMES']).forEach((t,i)=>{title(20,428+i*54,t);line(20,437+i*54,230)})
+ boxes(268,40,342,645,1)
+ title(624,28,o?'OUTFIT TURNAROUND · CONSISTENT DESIGN':'FULL BODY TURNAROUND · CONSISTENT IDENTITY')
+ boxes(624,46,704,330,4,['FRONT VIEW','THREE-QUARTER VIEW','SIDE VIEW','REAR VIEW'])
+ title(1356,28,o?'GARMENT DETAILS':'EXPRESSIONS / HEAD STUDIES')
+ for(let i=0;i<3;i++)boxes(1356,46+i*127,304,113,2)
+ line(624,450,1036)
+ title(624,478,'SIGNATURE ACCESSORIES & EQUIPMENT')
+ boxes(624,503,540,146,5)
+ title(1200,478,'MATERIAL & CONSTRUCTION STUDIES')
+ boxes(1200,505,460,146,5)
+ line(16,698,1644)
+ title(16,728,o?'LAYERING & TRANSFORMATION':'DISTINCTIVE ANATOMY & TRANSFORMATION')
+ boxes(16,750,266,142,1);boxes(294,750,494,142,4)
+ title(822,728,'COLOR PALETTE');boxes(822,778,410,58,8)
+ title(1260,728,o?'FIT & MOVEMENT':'KEY TRAITS & MANNERISMS')
+ for(let i=0;i<5;i++)line(1260,765+i*31,400)
+}
+$('save').onclick=()=>{
+ const link=document.createElement('a')
+ link.download='Fashionations-'+$('sheet').value+'.png'
+ link.href=$('guide').toDataURL()
+ link.click()
+}
+const diffusionModes=['Random','Narrative','Environmental','Temporal','Material','Emotional','Hybrid'];
+const diffusionMedia=['Reference-derived','Random','Light and energy','Particles and fragments','Smoke and mist','Liquid and ink','Organic growth','Digital disintegration','Typography','Mixed media'];
+const bleedEffects={
+ 'Ink Bleeding':'wick ink sideways through fibers, leaving feathered edges and translucent blooms',
+ 'Pigment Bleeding':'let wet pigment pool and run under gravity, tracing contours in tapering streaks'
+};
+const diffusionEffects=['Seamless transition','Particle Dispersion','Dematerialization',...Object.keys(bleedEffects)];
+
+const fxOptions={mode:diffusionModes,medium:diffusionMedia,effect:diffusionEffects}
+const layer=name=>({name,strength:100,locked:false})
+const stacks={mode:[layer('Random')],medium:[layer('Reference-derived')],effect:[layer('Seamless transition')]}
+const globalFx={strength:50,locked:false}
+const free=k=>fxOptions[k].filter(n=>!stacks[k].some(l=>l.name===n))
+const pickFx=a=>a[Math.floor(Math.random()*a.length)]
+function rollStrength(l){
+ if(!l.locked)l.strength=pickFx(Array.from({length:100},(_,i)=>i+1).filter(v=>v!==l.strength))
+}
+function rollName(k,l){
+ if(!l.locked)l.name=pickFx(free(k))||l.name
+}
+function buildFx(){
+ const root=$('fxControls')
+ root.replaceChildren()
+ function el(parent,tag,text=''){
+  const node=document.createElement(tag)
+  node.textContent=text
+  parent.append(node)
+  return node
+ }
+ function action(parent,text,title,fn,disabled=false){
+  const btn=el(parent,'button',text)
+  btn.title=title
+  btn.setAttribute('aria-label',title)
+  btn.disabled=disabled
+  btn.onclick=()=>{fn();buildFx();update()}
+ }
+ function controls(box,l,k){
+  const name=l.name||'Global intensity'
+  const row=el(box,'div')
+  row.className='fxrow'
+  if(k){
+   const select=el(row,'select')
+   select.setAttribute('aria-label','Diffusion '+k)
+   for(const n of fxOptions[k])if(n===name||free(k).includes(n))select.add(new Option(n,n,false,n===name))
+   select.onchange=()=>{l.name=select.value;buildFx();update()}
+   action(row,'⚄','Randomize '+k+' '+name,()=>rollName(k,l),l.locked||!free(k).length)
+   action(row,'×','Remove '+name,()=>stacks[k].splice(stacks[k].indexOf(l),1))
+  }else el(row,'span',name)
+  const label=el(row,'label')
+  const lock=el(label,'input')
+  lock.type='checkbox';lock.checked=l.locked
+  label.append(' Lock')
+  lock.setAttribute('aria-label','Lock '+name)
+  lock.onchange=()=>{l.locked=lock.checked;buildFx()}
+  const line=el(box,'div')
+  line.className='fxrow'
+  const slider=el(line,'input')
+  slider.type='range';slider.value=l.strength
+  slider.setAttribute('aria-label',name+' strength')
+  const out=el(line,'output',l.strength+'%')
+  slider.oninput=()=>{l.strength=+slider.value;out.value=l.strength+'%';update()}
+  action(line,'⚄','Randomize '+name+' strength',()=>rollStrength(l),l.locked)
+ }
+ controls(root,globalFx)
+ for(const k of Object.keys(stacks)){
+  const box=el(root,'fieldset')
+  el(box,'legend',{mode:'Modes',medium:'Media',effect:'Effects'}[k])
+  for(const l of stacks[k])controls(box,l,k)
+  action(box,'+ Add '+k,'Add '+k,()=>stacks[k].push(layer(free(k)[0])),!free(k).length)
+ }
+}
+$('rollFx').onclick=()=>{
+ rollStrength(globalFx)
+ for(const k of Object.keys(stacks))for(const l of stacks[k]){rollName(k,l);rollStrength(l)}
+ buildFx();update()
+}
+$('fxOn').onchange=update
+buildFx()
+function diffusionPrompt(){
+ const enabled=$('fxOn').checked
+ $('fxBody').hidden=!enabled
+ const groups=Object.entries(stacks).map(([k,layers])=>[k,layers.filter(l=>l.strength)])
+ const amount=enabled&&groups.some(([,a])=>a.length)?globalFx.strength:0
+ $('fxStatus').textContent=amount?amount+'%':enabled?'Muted':'Off'
+ if(!amount)return ''
+ const hints={...bleedEffects,Random:'choose a compatible option',Narrative:'suggest a story through the transition',Environmental:'echo surrounding conditions on fabric',Temporal:'shift between moments in time',Material:'merge adjacent textiles',Emotional:'translate mood into texture',Hybrid:'blend multiple transition modes','Reference-derived':'draw from the outfit materials',Typography:'use abstract letterforms without readable text','Particle Dispersion':'break surface patterns into drifting particles',Dematerialization:'fade surface motifs into translucent light','Seamless transition':'blend continuously with soft boundaries'}
+ const lines=groups.filter(([,a])=>a.length).map(([k,a])=>k+' — '+a.map(l=>l.name+' '+l.strength+'% ('+(hints[l.name]||'transition medium')+')').join(' + '))
+ return '\n\nVisual diffusion '+amount+'% of garment surface. Combine active layers in one transition, each at its independent strength.\n'+lines.join('\n')+'\nKeep diffusion confined to garment surfaces, consistent in all views. Preserve silhouette, construction, subject identity, panel boundaries, swatches and text. Keep all other areas unaffected.'
+}
+function update(){
+ const n=+$('slider').value, exp=n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Androgynous'
+ $('value').textContent=exp
+ const styles=[...chosen].map(r=>r.name+' — '+r.description).concat($('extra').value.trim()).filter(Boolean)
+ const o=$('sheet').value==='outfit'
+ $('identity').hidden=o
+ $('design').hidden=!o
+ $('help').textContent=o?'Paste the prompt into your image generator. No character reference needed.':'Attach the original character sheet with your prompt. The template below is an optional layout reference.'
+ drawGuide(o)
+ const subject=o?`Create an outfit-only sheet. ${$('brief').value.trim()}
+Show only garments and accessories in natural three-dimensional drape with hollow openings and invisible supports. No wearer, visible mannequin, body parts, portraits, or figures anywhere, even in the detail studies. This rule overrides all influences.`:
+ `Create a character fashion sheet for ${$('person').value.trim()||'the attached character'}.
+Highest priority in every view: preserve the reference face, age, complexion, hair, facial hair, build, height, anatomy, proportions and distinctive features exactly. Ignore conflicting style cues. Fit the clothes to the original body. Keep the character faithful to the reference. Use only documented traits and transformations.`
+ $('promptText').value=`${subject}
+
+Fill a single 16:9 landscape template with fine gray rules, rounded panels, concise serif captions and a white background. Follow the blank layout guide if supplied.
+Left 36%: narrow sidebar with ${o?'outfit title, design profile, silhouette, occasion and themes':'name, personality profile, archetype, role and themes'} beside a tall full-length illustration of ${o?'the unsupported ensemble including footwear':'the character wearing the design, hair to soles'}.
+Upper center: four aligned, equally scaled uncropped views of the same ${o?'outfit alone':'dressed character'} — front, three-quarter, exact side and rear. Upper right: two columns by three rows of ${o?'garment close-ups showing neckline, edges, seams, closures, folds and trim':'head studies with different expressions and consistent identity'}.
+Middle below turnaround: five isolated signature accessory or component studies alongside five material and construction studies.
+Bottom strip: one wide and four small ${o?'layering and transformation studies of the same pieces':'distinctive anatomy and transformation studies from the reference, using identifying details if no transformation exists'}, eight color swatches, then brief notes on ${o?'fit and movement':'key traits and mannerisms'}.
+
+Invent an original outfit. Garment expression only: ${exp}. Blend influences intuitively.
+${styles.length?$('mode').value+' — '+styles.join(' / '):''}
+${['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.'][$('mode').selectedIndex]} Keep all seams, accessories, materials and colors consistent across views.${diffusionPrompt()}`
+ $('copy').textContent='Copy prompt'
+}
+for(const id of ['q','group'])$(id).oninput=render
+for(const id of ['sheet','brief','person','mode','slider','extra'])$(id).oninput=update
+$('randomize').onclick=()=>{
+ const pool=rows.slice()
+ chosen.clear()
+ while(chosen.size<3 && pool.length){
+  const index=Math.floor(Math.random()*pool.length)
+  chosen.add(pool.splice(index,1)[0])
+ }
+ render()
+}
+$('clear').onclick=()=>{chosen.clear();$('extra').value='';render()}
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('promptText').value);$('copy').textContent='Copied'}catch{$('promptText').select();$('copy').textContent=document.execCommand('copy')?'Copied':'Selection ready to copy'}}
+render()
+</script>
