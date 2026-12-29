@@ -11,7 +11,9 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
 <label>Apply selected styles to <select id=mode><option>Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
 <details id=library><summary>Art styles <small id=total></small></summary><label>Search styles, techniques and descriptions<input id=q type=search placeholder="Try Expressionism"></label>
 <select id=group aria-label="Category"><option value="">All categories</option></select> <small id=count></small>
-<div id=grid></div></details><button type=button id=randomize style="margin:8px 0" title="Replace your selection with three random styles">⚄ Randomize styles</button><div id=picked aria-live=polite></div>
+<div id=grid></div></details>
+<button type=button id=addStyle aria-controls=library>+ Add style</button>
+<button type=button id=randomize style="margin:8px 0" title="Randomize three styles or keep your larger selection size">⚄ Randomize styles</button><div id=picked aria-live=polite></div>
 <details id=fx><summary>Visual diffusion <small id=fxStatus>Off</small></summary>
 <label><input id=fxOn type=checkbox> Enable visual diffusion</label>
 <div id=fxBody hidden><small>Global intensity sets how much of the outfit changes. Each layer has its own strength. Zero mutes it. Locks protect settings from dice rolls.</small>
@@ -475,10 +477,20 @@ ${['Use the influences for garment design and illustration technique.',o?'Use in
 }
 for(const id of ['q','group'])$(id).oninput=render
 for(const id of ['sheet','brief','person','mode','slider','extra'])$(id).oninput=update
+$('addStyle').onclick=e=>{
+ e.stopPropagation()
+ $('library').open=true
+ $('q').value=''
+ $('group').value=''
+ render()
+ $('grid').scrollTop=0
+ $('q').focus()
+}
 $('randomize').onclick=()=>{
+ const count=Math.max(3,chosen.size)
  const pool=rows.slice()
  chosen.clear()
- while(chosen.size<3 && pool.length){
+ while(chosen.size<count && pool.length){
   const index=Math.floor(Math.random()*pool.length)
   chosen.add(pool.splice(index,1)[0])
  }
