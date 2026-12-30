@@ -52,6 +52,25 @@ def check(browser):
         page.select_option('#addStyle', label=name)
     page.click('#randomize')
     assert len(set(cfg()['styles'])) == 4
+    page.locator('#picked input[type=range]').first.fill('37')
+    page.locator('#picked input[type=checkbox]').nth(1).check()
+    original = cfg()
+    page.click('#randomize')
+    mixed = cfg()
+    assert mixed['styleLevels'] == original['styleLevels'] and '[37%]' in prompt()
+    assert mixed['styles'][1] == original['styles'][1]
+    assert len(set(mixed['styles']) & set(original['styles'])) == 1
+    page.uncheck('#keepIntensity')
+    page.fill('#low', '61')
+    page.fill('#high', '61')
+    page.fill('#rollCount', '6')
+    page.click('#randomize')
+    assert [l['strength'] for l in cfg()['styleLevels']] == [61,100,61,61,61,61]
+    assert cfg()['styles'][1] == original['styles'][1]
+    page.locator('#picked input[type=range]').first.fill('0')
+    assert '[0%]' not in prompt()
+    assert page.evaluate('parsePrompt(promptText.value).styles.length') == 5
+    page.check('#keepIntensity')
     page.click('#clear')
 
     # Use in-memory PNG fixtures from the layout guide, without network access.
