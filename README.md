@@ -13,6 +13,12 @@ A browser-based fashion prompt builder and companion to [Narrative Hallucination
 3. Adjust garment expression and optional diffusion layers. Lock individual layers to keep their settings during randomization.
 4. Copy the prompt to your image generator. The optional PNG under **Sheet template** controls composition only.
 
+## Choose an era or mech treatment
+
+Open **Era & mech** to select a decade from the 1900s through 2020–2026, enter an exact year from 1900 to 9999, or choose near, far or distant future. The era slider sets the influence of that period on the wardrobe. The dice button changes the period while keeping both intensities. Style randomization leaves these settings alone.
+
+**Mech intensity** works on its own or alongside any era. Low settings introduce mechanical hardware, medium settings add articulated panels, and high settings suggest a wearable powered suit. Try 1937 at 85% with mech at 40% for period tailoring with mechanical joints. In **Before & after**, these cues apply to the after panel only. **Reset** clears just the era and mech controls.
+
 ## Create a character
 
 **Auto** uses a supplied character sheet for identity. Without one, it generates a character. If you attach images only in the image generator, the Auto prompt tells it how to choose. Upload character references in the character slot and outfit references in the outfit slot. Attach a blank guide separately in the generator.

@@ -375,8 +375,54 @@ def check(browser):
         if(formatPrompt(restored)!==txt)throw Error('Genesis round trip failed '+[creator,kind,layout,wardrobe,mode])
       }
     }''')
+    # Era controls work independently from style targets, diffusion and identity.
+    page.set_viewport_size(dict(width=320,height=800))
+    before=prompt()
+    page.click('#eraPanel summary')
+    assert not page.is_visible('#yearRow') and not page.is_visible('#eraLevel')
+    page.fill('#mechStrength','23')
+    assert 'Mech · 23%' in prompt() and 'Era · ' not in prompt()
+    assert page.evaluate('formatPrompt(parsePrompt(promptText.value))') == prompt()
+    page.select_option('#eraPeriod','year')
+    page.fill('#eraYear','1937')
+    page.fill('#eraStrength','84')
+    page.fill('#mechStrength','95')
+    assert 'Era · 1937 at 84%' in prompt() and 'powered suit' in prompt()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    mixed=cfg()
+    page.click('#rollEra')
+    assert cfg()['era']['period'] not in ('year','off')
+    assert cfg()['era']['mech']==95 and cfg()['era']['strength']==84
+    page.click('#resetEra')
+    assert prompt()==before
+    page.evaluate('c=>restore(c)', mixed)
+    assert cfg()==mixed and page.input_value('#eraYear')=='1937'
+    page.click('#randomize')
+    assert cfg()['era']==mixed['era']
+    page.select_option('#sheet','outfit')
+    assert 'Era · 1937' in prompt() and 'Character Genesis' not in prompt()
+    page.evaluate('''()=>{
+      for(const period of ['off','year',...periods])
+      for(const year of period==='year'?[1900,2026,2027,3100]:[2026])
+      for(const mech of [0,52,90])
+      for(const sheet of ['outfit','character']){
+        const c={...configuration(),sheet,layout:'pair',wardrobe:'second',era:{period,year,strength:77,mech}}
+        c.diffusion.enabled=true
+        const txt=formatPrompt(c)
+        if(formatPrompt(parsePrompt(txt))!==txt)throw Error('Era round trip '+period)
+        if(sheet==='character'&&(period!=='off'||mech)&&!txt.includes('only in AFTER'))throw Error('Before modified')
+      }
+      const c=configuration()
+      delete c.era
+      restore(c)
+      if(eraPrompt(configuration()))throw Error('Legacy setup gained an era')
+    }''')
+    invalid=cfg()
+    invalid['era']['year']=1899
+    upload(page,json.dumps(invalid).encode())
+    assert 'unchanged' in page.inner_text('#projectStatus') and cfg()['era']['year']==2026
     assert not errors, errors
-    print('Genesis, species, routing, dropdown, uploads, PNG, reference tags, appearance lock, save, reload, TXT, JSON, links and mobile layout passed.')
+    print('Era, mech, Genesis, species, routing, dropdown, uploads, PNG, reference tags, appearance lock, save, reload, TXT, JSON, links and mobile layout passed.')
 
 
 if __name__ == '__main__':

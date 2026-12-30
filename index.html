@@ -98,6 +98,18 @@ summary small{float:right}
 .domainGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:5px;padding:8px}
 .domainGrid input{width:auto}
 .domainGrid label{font-size:13px;margin:0}
+#eraPanel{margin-bottom:8px}
+#eraPanel summary{color:#e7c49e}
+#eraPanel summary small{float:none;margin-left:8px}
+#eraPanel .actions{margin:8px 0}
+#eraPanel select{flex:1;width:0}
+#eraPanel button{padding:5px 8px}
+#eraPanel .gene[hidden]{display:none}
+#eraPanel .gene label{margin:0}
+@media(max-width:400px){
+ #eraPanel select{flex-basis:100%}
+ #eraPanel summary small{display:block;margin:0}
+}
 </style>
 <small>N O C T U N E　 /　 COSTUME STUDIO</small><h1>Fashionations</h1>
 <main><section><label class=field>Sheet type <select id=sheet><option value=character>Character sheet</option><option value=outfit>Outfit only</option></select></label>
@@ -137,6 +149,18 @@ summary small{float:right}
  <button type=button id=saveBoard>Download reference PNG</button>
 </div></div>
 <label class=field id=design>Outfit brief<input id=brief placeholder="Optional · name or description"></label>
+<details id=eraPanel>
+ <summary>Era &amp; mech <small id=eraStatus>Off</small></summary>
+ <div class=actions>
+  <select id=eraPeriod aria-label="Era"><option value=off>No era</option><option value=year>Exact year</option></select>
+  <button type=button id=rollEra aria-label="Randomize era" title="Pick a different decade or future period">⚄ Era</button>
+  <button type=button id=resetEra aria-label="Reset era and mech">Reset</button>
+ </div>
+ <label class=field id=yearRow hidden>Year<input type=number id=eraYear min=1900 max=9999 value=2026></label>
+ <div class=gene id=eraLevel hidden><label for=eraStrength>Era intensity</label><input type=range id=eraStrength value=100><output id=eraAmount>100%</output></div>
+ <div class=gene><label for=mechStrength>Mech intensity</label><input type=range id=mechStrength value=0><output id=mechAmount>0%</output></div>
+ <small>Use mech alone or with any period. Move from small mechanical details to a full powered suit. Zero turns it off.</small>
+</details>
 <button type=button id=onCharacter hidden>Apply this style to a character</button>
 <label class=field><span id=modeLabel>Apply styles to</span> <select id=mode><option value="Clothing and illustration">Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
 <div id=styleBar>
@@ -974,11 +998,111 @@ $('saveBoard').onclick=()=>{
  },'image/png')
 }
 
+// Keep the date and mechanical treatment independent of the style randomizer.
+const eraHints=new Map([
+ ['1900s','shaped seams, high necklines, braid and covered buttons'],
+ ['1910s','long vertical panels, belted coats and practical pockets'],
+ ['1920s','straight cuts, geometric insets and fine pleating'],
+ ['1930s','bias drape, sculpted lapels and fluid tailoring'],
+ ['1940s','structured shoulders, utility cuts and economical piecing'],
+ ['1950s','sculpted volume, crisp collars and textured separates'],
+ ['1960s','clean geometry, compact shapes and contrasting panels'],
+ ['1970s','flared lines, soft knits and textured layers'],
+ ['1980s','bold proportions, technical sportswear and graphic blocking'],
+ ['1990s','relaxed tailoring, washed denim and minimal layering'],
+ ['2000s','low-slung proportions, cargo details and glossy finishes'],
+ ['2010s','streamlined layering, stretch fabrics and athletic construction'],
+ ['2020–2026','relaxed volume, modular layers and reclaimed textiles'],
+ ['Near future (2027–2050)','plausible adaptive textiles, bonded seams and low-profile wearable tech'],
+ ['Far future (2051–2199)','programmable pleats, responsive membranes and reconfigurable fastenings'],
+ ['Distant future (2200+)','speculative materials, variable volume and self-assembling layers']
+])
+const periods=[...eraHints.keys()]
+for(const [title,items] of [['Decades',periods.slice(0,13)],['Future',periods.slice(13)]]){
+ const group=control($('eraPeriod'),'optgroup')
+ group.label=title
+ for(const name of items)group.append(new Option(name,name))
+}
+const freshEra=()=>({period:'off',year:2026,strength:100,mech:0})
+function validEra(e){
+ return e&&['off','year',...periods].includes(e.period)&&Number.isInteger(e.year)&&e.year>=1900&&e.year<=9999&&
+  [e.strength,e.mech].every(n=>Number.isInteger(n)&&n>=0&&n<=100)
+}
+function eraSettings(){
+ return {period:$('eraPeriod').value,year:Math.min(9999,Math.max(1900,Math.round(+$('eraYear').value||2026))),
+  strength:+$('eraStrength').value,mech:+$('mechStrength').value}
+}
+function loadEra(e){
+ $('eraPeriod').value=e.period
+ $('eraYear').value=e.year
+ $('eraStrength').value=e.strength
+ $('mechStrength').value=e.mech
+}
+function eraLabel(e){
+ if(e.period==='off'||!e.strength)return ''
+ return e.period==='year'?String(e.year):e.period
+}
+function showEra(e){
+ $('yearRow').hidden=e.period!=='year'
+ $('eraLevel').hidden=e.period==='off'
+ $('eraAmount').value=e.strength+'%'
+ $('mechAmount').value=e.mech+'%'
+ const label=eraLabel(e)
+ $('eraStatus').textContent=[label&&label+' · '+e.strength+'%',e.mech?'Mech '+e.mech+'%':''].filter(Boolean).join(' / ')||'Off'
+}
+$('eraPanel').oninput=update
+$('eraYear').onchange=()=>{$('eraYear').value=eraSettings().year;update()}
+$('rollEra').onclick=()=>{
+ const options=periods.filter(p=>p!==$('eraPeriod').value)
+ $('eraPeriod').value=options[Math.floor(Math.random()*options.length)]
+ update()
+}
+$('resetEra').onclick=()=>{loadEra(freshEra());update()}
+function eraPrompt(cfg){
+ const e=cfg.era||freshEra(),label=eraLabel(e)
+ if(!label&&!e.mech)return ''
+ const lines=[]
+ if(label){
+  const hint=e.period==='year'?(e.year<=2026?
+   'cuts, textiles, footwear and fastenings available in this specific year and cultural setting':
+   'speculative textiles, construction and wearable technology suited to this future year'):eraHints.get(label)
+  lines.push('Era · '+label+' at '+e.strength+'%. Draw on '+hint+'.')
+ }
+ if(e.mech){
+  const mechanical=e.mech<35?'subtle mechanical clasps, precision seams and miniature hinges':
+   e.mech<70?'articulated panels, flexible gussets and functional linkages':
+   'a wearable powered suit with interlocking shells, movable joints and visible load paths'
+  lines.push('Mech · '+e.mech+'%. Integrate '+mechanical+'.'+(label?' Reimagine the mechanics through the chosen era’s materials and craftsmanship.':''))
+ }
+ const pair=cfg.sheet==='character'&&cfg.layout==='pair'
+ const preserve=cfg.sheet==='character'&&(cfg.wardrobe==='second'||(cfg.wardrobe==='current'&&cfg.mode==='Illustration only'&&creationMode(cfg)!=='genesis'))
+ lines.push('Apply these independent cues to clothing and accessories only'+(pair?' in AFTER':'')+'. Preserve the layout and all identity constraints.'+
+  (preserve?' For a fixed outfit, convey compatible cues through the illustration without altering its construction.':''))
+ return '\n'+lines.join('\n')
+}
+function readEra(text,cfg){
+ if(!/^(Era|Mech) · /.test(text))return text
+ const era=freshEra()
+ const date=text.match(/^Era · (.+?) at (\d{1,3})%\./)
+ if(date){
+  if(/^\d{4}$/.test(date[1])){era.period='year';era.year=+date[1]}
+  else era.period=date[1]
+  era.strength=+date[2]
+ }
+ const mech=text.match(/(?:^| )Mech · (\d{1,3})%\./)
+ if(mech)era.mech=+mech[1]
+ if(!validEra(era))invalidPrompt()
+ cfg.era=era
+ const block=eraPrompt(cfg).trim().replace(/\s+/g,' ')
+ if(!block||!text.startsWith(block))invalidPrompt()
+ return text.slice(block.length).trim()
+}
+
 function configuration(){
  return {
   app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
   ...($('creator').value!=='genesis'&&$('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
-  creator:$('creator').value,species:structuredClone(species),
+  era:eraSettings(),creator:$('creator').value,species:structuredClone(species),
   styleLevels:[...chosen].map(r=>({...levels.get(r)})),
   roll:{count:+$('rollCount').value,keep:$('keepIntensity').checked,low:+$('low').value,high:+$('high').value},
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
@@ -1077,7 +1201,7 @@ ${layoutPrompt}
 
 ${direction}${task} Garment expression only: ${exp}. Apply each influence independently at its stated intensity without normalization.
 ${styles.length?(creating&&cfg.mode===modes[0]?'All character domains':cfg.mode)+' — '+styles.join(' / '):''}
-${rules[modes.indexOf(cfg.mode)]}${styles.length?'\n'+diversity:''}${diffusionPrompt(cfg.diffusion,pair)}`
+${rules[modes.indexOf(cfg.mode)]}${styles.length?'\n'+diversity:''}${eraPrompt(cfg)}${diffusionPrompt(cfg.diffusion,pair)}`
 }
 function update(){
  const genesis=$('creator').value==='genesis',outfit=$('sheet').value==='outfit'
@@ -1097,6 +1221,7 @@ function update(){
  $('wardrobe').options[0].textContent=creating&&auto?'Restyle if present, otherwise new':'Restyle existing outfit'
  if(genesis&&!outfit&&$('wardrobe').value==='current')$('wardrobe').value='new'
  const cfg=configuration(),o=cfg.sheet==='outfit'
+ showEra(cfg.era)
  const fx=cfg.diffusion,amount=diffusionAmount(fx)
  $('fxBody').hidden=!fx.enabled
  $('fxStatus').textContent=amount?amount+'%':fx.enabled?'Muted':'Off'
@@ -1194,6 +1319,7 @@ function validate(cfg){
     !cfg.styles.every(id=>catalog.has(id)))throw Error('Invalid sheet settings or unrecognized style.')
  if(cfg.creator!==undefined&&!['auto','lock','genesis'].includes(cfg.creator))throw Error('Invalid character mode.')
  if(cfg.creator==='genesis'&&cfg.combined)throw Error('Genesis needs a separate outfit reference.')
+ if(cfg.era!==undefined&&!validEra(cfg.era))throw Error('Invalid era or mech settings.')
  if(cfg.species!==undefined&&!validSpecies(cfg.species))throw Error('Invalid species settings.')
  const validTargets=t=>t===undefined||(Array.isArray(t)&&t.length>0&&unique(t)&&t.every(i=>Number.isInteger(i)&&i>=0&&i<domains.length))
  if(cfg.styleLevels!==undefined&&(!Array.isArray(cfg.styleLevels)||cfg.styleLevels.length!==cfg.styles.length||!cfg.styleLevels.every(l=>validLevel(l)&&validTargets(l.targets))))throw Error('Invalid style intensities.')
@@ -1213,6 +1339,7 @@ function restore(cfg){
  outfitRef.clear()
  $('refStatus').textContent=''
  $('creator').value=cfg.creator??(cfg.sheet==='outfit'?'auto':'lock')
+ loadEra(cfg.era??freshEra())
  species=structuredClone(cfg.species??freshSpecies())
  buildSpecies()
  $('combine').checked=!!cfg.combined
@@ -1365,7 +1492,8 @@ function parsePrompt(text){
  const idx=positions.indexOf(at)
  cfg.mode=modes[idx]
  readStyles(rest.slice(0,at).trim(),cfg)
- cfg.diffusion=readDiffusion(rest.slice(at+rules[idx].length).trim().replace(diversity,'').trim().replace(/\s+/g,' '),layoutId==='pair')
+ const tail=rest.slice(at+rules[idx].length).trim().replace(diversity,'').trim().replace(/\s+/g,' ')
+ cfg.diffusion=readDiffusion(readEra(tail,cfg),layoutId==='pair')
  validate(cfg)
  return cfg
 }
