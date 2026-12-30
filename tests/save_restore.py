@@ -22,7 +22,7 @@ def upload(page, data, name='setup.json'):
 
 def check(browser):
     page = browser.new_page()
-    page.set_default_timeout(5000)
+    page.set_default_timeout(15000)
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(app)
@@ -30,7 +30,12 @@ def check(browser):
     prompt = lambda: page.input_value('#promptText')
     lock = 'Lock the character’s appearance to the supplied character sheet.'
     assert '@image1' in prompt() and '@image2' not in prompt()
-    assert lock in prompt() and 'outfit created by this prompt in every view' in prompt()
+    assert lock in prompt() and 'Character Genesis' in prompt() and 'ask for it' not in prompt()
+    assert page.input_value('#creator') == 'auto'
+    page.select_option('#creator','lock')
+    assert 'outfit created by this prompt in every view' in prompt()
+    assert 'Character Genesis' not in prompt() and not page.is_visible('#species')
+    page.select_option('#creator','auto')
     page.select_option('#sheet','outfit')
     assert '@image' not in prompt()
     assert lock not in prompt() and 'Create a new character sheet' not in prompt()
@@ -89,6 +94,7 @@ def check(browser):
     assert page.input_value('#layout') == 'full' and page.input_value('#sheet') == 'character'
     assert page.input_value('#wardrobe') == 'new' and 'Midnight coat' in prompt()
     assert 'Persian miniature' in prompt() and 'Create a new character sheet' in prompt()
+    assert 'A blank layout guide defines composition only' in prompt() and 'ask for it' not in prompt()
     assert page.is_visible('#templatePanel')
     page.evaluate('''() => {
       Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write: async items=>{
@@ -317,8 +323,60 @@ def check(browser):
     }''')
     page.set_viewport_size({'width': 360, 'height': 780})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    # Exercise the public controls with a hybrid and two independent routes.
+    page.goto(app)
+    page.reload()
+    page.select_option('#creator','genesis')
+    assert page.input_value('#wardrobe') == 'new'
+    assert '@image' not in prompt() and 'the attached character' not in prompt()
+    page.click('#species summary')
+    page.select_option('#speciesMode','Hybrid')
+    page.get_by_label('Primary species', exact=True).select_option('Dragonkin')
+    page.get_by_label('Secondary weight', exact=True).fill('81')
+    page.get_by_label('Transformation intensity', exact=True).fill('47')
+    page.select_option('#addStyle',label='Gothic Revival')
+    page.select_option('#addStyle',label='Orphism')
+    page.click('#routing > summary')
+    page.locator('#routes summary').first.click()
+    page.locator('#routes details').first.get_by_text('Anatomy and morphology').click()
+    page.locator('#routes summary').nth(1).click()
+    page.locator('#routes details').nth(1).get_by_text('Illustration and rendering').click()
+    page.locator('#picked input[type=range]').first.fill('89')
+    result=prompt()
+    assert 'Dragonkin 100% + Fae 81% + Avian 0%' in result
+    assert 'Transformation intensity 47%' in result
+    assert '[89%] (Targets: Anatomy and morphology) Gothic Revival' in result
+    assert '(Targets: Illustration and rendering) Orphism' in result
+    assert 'wrought iron' in result and 'full vocabulary' in result
+    assert page.evaluate('formatPrompt(parsePrompt(promptText.value))') == result
+    for width in (320,375,801,1024):
+        page.set_viewport_size(dict(width=width,height=800))
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+    backup=cfg()
+    page.select_option('#sheet','outfit')
+    assert 'Targets:' not in prompt() and 'Dragonkin' not in prompt()
+    assert not page.is_visible('#species') and 'full vocabulary' in prompt()
+    page.select_option('#sheet','character')
+    page.select_option('#creator','lock')
+    assert 'Species ·' not in prompt() and lock in prompt() and 'Targets:' not in prompt()
+    page.evaluate('c=>restore(c)', backup)
+    assert cfg()==backup and prompt()==result
+    page.click('#randomize')
+    assert cfg()['styleLevels']==backup['styleLevels']
+    page.evaluate('''()=>{
+      for(const creator of ['auto','genesis'])for(const layout of ['full','turn','pair'])
+      for(const wardrobe of ['new','second','current'])for(const mode of modes)
+      for(const kind of speciesModes){
+        if(creator==='genesis'&&wardrobe==='current')continue
+        const c={...configuration(),creator,layout,wardrobe,mode}
+        c.species.mode=kind
+        c.diffusion.enabled=true
+        const txt=formatPrompt(c), restored=parsePrompt(txt)
+        if(formatPrompt(restored)!==txt)throw Error('Genesis round trip failed '+[creator,kind,layout,wardrobe,mode])
+      }
+    }''')
     assert not errors, errors
-    print('Dropdown, uploads, PNG, reference tags, appearance lock, save, reload, TXT, JSON, links and mobile layout passed.')
+    print('Genesis, species, routing, dropdown, uploads, PNG, reference tags, appearance lock, save, reload, TXT, JSON, links and mobile layout passed.')
 
 
 if __name__ == '__main__':

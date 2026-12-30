@@ -8,14 +8,24 @@ A browser-based fashion prompt builder and companion to [Narrative Hallucination
 
 [Open Fashionations Alpha](https://societiesdeadpoet.github.io/Noctune-Fashionations/) or download `index.html` and open it in a browser. No installation or API key is required. The app builds prompts locally. You supply the prompt to your preferred image generator.
 
-1. Choose **Character sheet** to style an existing character or **Outfit only** to show the clothes on their own.
-2. Choose from the **Add style** dropdown to mix any of the 304 styles. Use **Filter** to search descriptions or narrow the list by category. Close **Filter** to show all styles again. Select a style below the dropdown to remove it. Randomize starts with three styles and keeps larger selections at their current size. Choose whether they affect clothing, illustration, or both.
-3. Adjust garment expression and optionally blend visual diffusion layers. Lock layers to keep them during randomization.
-4. Copy your prompt. Attach the original character reference for character sheets. Download the optional PNG layout guide under **Sheet template**.
+1. Choose **Character sheet** or **Outfit only**. Outfit sheets exclude all wearers, species instructions and character targets.
+2. Select any of the 304 styles and set its independent intensity. Zero mutes a style. Select its name to remove it. **Randomize** replaces unlocked styles, keeping each slot’s intensity and targets. Turn off **Keep intensity** to randomize strengths within the chosen range.
+3. Adjust garment expression and optional diffusion layers. Lock individual layers to keep their settings during randomization.
+4. Copy the prompt to your image generator. The optional PNG under **Sheet template** controls composition only.
+
+## Create a character
+
+**Auto** uses a supplied character sheet for identity. Without one, it generates a character. If you attach images only in the image generator, the Auto prompt tells it how to choose. Upload character references in the character slot and outfit references in the outfit slot. Attach a blank guide separately in the generator.
+
+**Character Genesis** invents a new identity. Enter an optional name, then open **Species**. Choose Auto, Manual, Hybrid or Original Species. Hybrid supports three ancestries with independent weights. Adjust humanoid resemblance, divergence, manifestation, transformation, ornamentation and clothing influence separately. Zero disables the corresponding contribution.
+
+Choose **Default targets** for the whole mix. Under **Style targets**, open a style and check the domains it should affect. For example, try Orphism for rendering and Gothic Revival for clothing. Clear all boxes for that style to restore the default. The prompt asks for variety between generations and consistent choices within each sheet.
+
+Save the generated image and attach it with **Reference Lock** to reuse the character. Settings and text prompts alone cannot preserve a generated face. In Genesis, a separate outfit sheet supplies clothing only. Before & after uses a simple starting outfit if there is no original.
 
 ## Keep a character and change the outfit
 
-Choose **Character sheet**. The prompt automatically locks the character’s appearance to your reference and requests a new sheet showing the finished outfit. In **Before & after**, only the after panel wears the new outfit. **Outfit only** stays free of characters.
+Choose **Character sheet** and **Reference Lock**. The prompt locks the character’s appearance to your reference and requests a new sheet showing the finished outfit. In **Before & after**, only the after panel wears the new outfit. **Outfit only** stays free of characters.
 
 1. Select **Design a new outfit** and enter an outfit brief, **Restyle existing outfit** to reinterpret the original clothes, or **Use a separate outfit sheet** for a specific design.
 2. Copy the prompt and attach your character sheet first as `@image1` in your image generator. Attach a separate outfit sheet as `@image2` only if you selected that source. The generator needs the reference images to see the character and garments.
@@ -42,7 +52,7 @@ Choose **Full fashion sheet** for a detailed breakdown, **Portrait + turnaround*
 
 Under the prompt, enter a setup name and choose **Save**. Select a saved setup and choose **Load** to use it again. Browser saves are local to this site and browser profile. Replacing or removing one asks for confirmation.
 
-- **Download JSON** saves the full setup, including both sheet inputs, style order, garment expression, typed influences and every diffusion layer, strength and lock. Keep a JSON backup before clearing browser data or switching devices.
+- **Download JSON** saves the full setup, including character mode, species, targets, intensities, locks, both sheet inputs, style order, garment expression, typed influences and every diffusion layer, strength and lock. Keep a JSON backup before clearing browser data or switching devices.
 - **Download TXT** saves exactly the text in the prompt box, ready for your image generator.
 - **Import TXT / JSON** or **Paste a prompt** to select the sheet type, character or outfit brief, style mix, application mode, garment expression and active diffusion layers. For pasted text, choose **Import pasted prompt**. Diffusion opens when enabled.
 - Use a complete Fashionations prompt. Imports recognize wrapped lines and alternative dash separators. Styles match by full entry or unambiguous name, even after custom text. Unrecognized or ambiguous entries go into **Additional influences**. If you shortened a description, check the preview because the app uses current catalog wording.

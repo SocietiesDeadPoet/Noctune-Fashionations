@@ -85,16 +85,38 @@ summary small{float:right}
 #projectStatus:not(:empty){margin-top:10px}
 #projectStatus.error{color:#ffb8ad}
 @media(max-width:450px){#projects select{flex-basis:100%}}
+#species,#routing{margin-bottom:9px}
+#species summary,#routing>summary{color:#e7c49e}
+#species small,#routing small,#identityHint{display:block;margin:5px 0 9px}
+#speciesValues .field{display:block}
+#speciesValues .field select{width:100%}
+.gene{display:grid;align-items:center;grid-template-columns:minmax(0,1.45fr) minmax(65px,1fr) 40px;gap:6px;margin:6px 0;font:13px system-ui}
+.gene output{text-align:right}
+.gene input{margin:0}
+#routes details{margin:4px 0}
+#routes summary{font-size:13px;padding:5px 8px}
+.domainGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:5px;padding:8px}
+.domainGrid input{width:auto}
+.domainGrid label{font-size:13px;margin:0}
 </style>
 <small>N O C T U N E　 /　 COSTUME STUDIO</small><h1>Fashionations</h1>
 <main><section><label class=field>Sheet type <select id=sheet><option value=character>Character sheet</option><option value=outfit>Outfit only</option></select></label>
+<label class=field id=creatorField>Character mode
+ <select id=creator><option value=auto>Auto</option><option value=lock>Reference Lock</option><option value=genesis>Character Genesis</option></select>
+</label>
 <div class=references>
  <div class=reference id=characterRef></div>
  <div class=reference id=outfitRef></div>
 </div>
 <small id=refStatus role=status></small>
-<div id=identity><small>◆　@image1 · CHARACTER LOCKED</small>
-<label class=field>Character name<input id=person placeholder="Optional · as shown on sheet"></label>
+<div id=identity><small id=identityHint></small>
+<label class=field>Character name<input id=person placeholder="Optional name"></label>
+<details id=species>
+ <summary>Species <small id=speciesStatus></small></summary>
+ <small>Independent strengths. Zero mutes a trait or ancestry. With no active ancestry, the generator chooses a species.</small>
+ <label class=field>Selection <select id=speciesMode></select></label>
+ <div id=speciesValues></div>
+</details>
 <label class=field>Outfit source
  <select id=wardrobe aria-describedby=sourceHelp>
   <option value=current>Restyle existing outfit</option>
@@ -116,7 +138,7 @@ summary small{float:right}
 </div></div>
 <label class=field id=design>Outfit brief<input id=brief placeholder="Optional · name or description"></label>
 <button type=button id=onCharacter hidden>Apply this style to a character</button>
-<label class=field>Apply styles to <select id=mode><option>Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
+<label class=field><span id=modeLabel>Apply styles to</span> <select id=mode><option value="Clothing and illustration">Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
 <div id=styleBar>
  <select id=addStyle aria-label="Add art style"></select>
  <button type=button id=filterStyles aria-expanded=false aria-controls=filters>Filter</button>
@@ -133,6 +155,11 @@ summary small{float:right}
  <label style="display:inline">Max <input id=high type=number min=0 max=100 value=100></label>%</span>
 </div>
 <div id=picked aria-live=polite></div>
+<details id=routing hidden>
+ <summary>Style targets <small>Per influence</small></summary>
+ <small>Choose the traits each style shapes. Clear its boxes to use the default. Reference Lock always protects identity.</small>
+ <div id=routes></div>
+</details>
 <details id=fx><summary>Visual diffusion <small id=fxStatus>Off</small></summary>
 <label><input id=fxOn type=checkbox> Enable visual diffusion</label>
 <div id=fxBody hidden><small>Global intensity sets how much of the outfit changes. Each layer has its own strength. Zero mutes it. Locks protect settings from dice rolls.</small>
@@ -176,7 +203,7 @@ const NH_CATALOG = {
 "Impressionism and color": "Impressionism|broken brushwork, changing light and fleeting perception;French Impressionism|open-air observations and luminous broken color;American Impressionism|sunlit landscapes and loose painterly observation;Post-Impressionism|expressive color, structure and personal symbolism;Neo-Impressionism|systematic optically mixed color;Pointillism|discrete colored dots that merge optically;Chromatic Pointillism|small separate complementary color dots;Monochromatic Pointillism|tone and form built from dots of one hue;Digital Pointillism|precise digital dot marks and optical blending;Divisionism|separated color strokes and optical mixing;Fauvism|bold non-naturalistic color and simplified forms",
 "Expression and abstraction": "Expressionism|distortion, intense color and expressive gesture;Abstract Expressionism|energetic nonrepresentational gesture and layered color;Neo-Expressionism|raw figurative forms and forceful painterly marks;Color Field|large fields of luminous color;Lyrical Abstraction|flowing expressive nonfigurative forms;Geometric Abstraction|ordered shapes and spatial relationships;Minimalism|essential forms and negative space;Suprematism|floating elementary geometric forms;Constructivism|dynamic geometric structures and industrial design;De Stijl|orthogonal composition and primary color;Op Art|optical interference and perceptual patterns",
 "Cubism and experimental": "Cubism|fragmented simultaneous viewpoints;Analytical Cubism|faceted overlapping planes and subdued palette;Synthetic Cubism|bold constructed shapes and collage-like surfaces;Orphism|rhythmic abstraction and luminous color circles;Futurism|dynamic motion and machine-age forms;Dada|unexpected juxtapositions and anti-conventional composition;Surrealism|dream logic and meaningful impossible relationships;Biomorphic Surrealism|fluid organic abstract forms;Metaphysical painting|uncanny empty spaces and ambiguous objects;Abstract Surrealism|nonliteral dreamlike transformations;Magical Realism|extraordinary elements made believable in a recognizable world;Symbolism|meaningful visual metaphors and evocative motifs",
-"Decorative and design": "Art Nouveau|flowing natural lines and integrated ornament;Art Deco|streamlined symmetry, geometric luxury and metallic accents;Gothic|pointed forms, intricate tracery and vertical drama;Gothic Revival|historic Gothic forms reinterpreted in later architecture;Gothic Romanticism|melancholy atmosphere and mysterious ruins;Byzantine|gold grounds, stylized sacred forms and mosaics;Arts and Crafts|handcrafted patterns and natural motifs;Bauhaus|functional geometry and clear modernist form",
+"Decorative and design": "Art Nouveau|flowing natural lines and integrated ornament;Art Deco|streamlined symmetry, geometric luxury and metallic accents;Gothic|pointed forms, intricate tracery and vertical drama;Gothic Revival|reinterpret historic Gothic craft through vertical proportions, structural ribs, carved foliage, trefoils, quatrefoils, crockets, finials, stained glass, heraldry, wrought iron, ecclesiastical textiles or sculptural detailing. Vary the selection between generations. Where clothing is in scope, translate it into cut, layers, fastenings and materials. Avoid literal buildings and repeated pointed arches;Gothic Romanticism|melancholy atmosphere and mysterious ruins;Byzantine|gold grounds, stylized sacred forms and mosaics;Arts and Crafts|handcrafted patterns and natural motifs;Bauhaus|functional geometry and clear modernist form",
 "Modern and contemporary": "Pop Art|bold everyday imagery, flat color and graphic repetition;British Pop|collage-like mass-culture imagery;American Pop|bold graphic consumer imagery and serial forms;Neo-Pop|contemporary playful graphic iconography;Street Art|mural-scale marks and urban textures;Social Realism|grounded depiction of ordinary social life;Photorealism|precise photographic observation in art;Hyperrealism|extraordinary material and optical detail;Brutalism|monumental raw concrete and mass;Psychedelic|intense color, fluid pattern and perceptual transformation"
 },
 "Media and techniques":{
@@ -468,6 +495,152 @@ function toggleFilters(show){
  if(show)$('q').focus()
  else $('q').value=$('group').value=''
 }
+// Genesis settings belong to this setup. Uploaded images always stay local.
+const speciesGroups={
+ Human:['Human','Enhanced human','Cursed human'],
+ Humanoid:['Elf','Dwarf','Giant','Orc','Fae'],
+ Beastfolk:['Feline','Canine','Avian','Reptilian','Aquatic','Insectoid'],
+ Supernatural:['Spirit','Demon','Angel','Vampire','Revenant','Phantom'],
+ Mythological:['Dragonkin','Merfolk','Oni','Yokai','Dokkaebi'],
+ Construct:['Automaton','Golem','Living doll','Biomechanical'],
+ Cosmic:['Alien','Celestial','Eldritch','Interdimensional'],
+ Elemental:['Fire','Water','Earth','Air','Shadow','Light'],
+ Original:['Original species']
+}
+const speciesNames=Object.values(speciesGroups).flat()
+const traits=['Humanoid resemblance','Anatomical divergence','Supernatural manifestation','Transformation intensity','Biological ornamentation','Species influence on clothing']
+const domains=['Anatomy and morphology','Facial characteristics','Hair and natural features','Species development','Personality and psychology','Clothing and accessories','Supernatural abilities','Transformation','Illustration and rendering']
+const speciesModes=['Auto','Manual','Hybrid','Original Species']
+function freshSpecies(){
+ return {mode:'Auto',names:['Human','Fae','Avian'],weights:[100,0,0],traits:[75,25,25,0,25,75]}
+}
+function validSpecies(s){
+ const values=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=100)
+ return s&&speciesModes.includes(s.mode)&&Array.isArray(s.names)&&s.names.length===3&&
+  new Set(s.names).size===3&&s.names.every(n=>speciesNames.includes(n))&&values(s.weights,3)&&values(s.traits,traits.length)
+}
+let species=freshSpecies()
+function control(parent,tag,caption=''){
+ const node=document.createElement(tag)
+ node.textContent=caption
+ parent.append(node)
+ return node
+}
+function speciesSlider(row,caption,values,i){
+ const slider=control(row,'input')
+ slider.type='range'
+ slider.value=values[i]
+ slider.setAttribute('aria-label',caption)
+ const out=control(row,'output',slider.value+'%')
+ slider.oninput=()=>{values[i]=+slider.value;out.value=slider.value+'%';update()}
+}
+function buildSpecies(){
+ const root=$('speciesValues'),hybrid=species.mode==='Hybrid'
+ root.replaceChildren()
+ $('speciesMode').value=species.mode
+ if(hybrid||species.mode==='Manual'){
+  for(const [i,label] of ['Primary','Secondary','Tertiary'].entries()){
+   if(i&&!hybrid)break
+   const row=control(root,'div')
+   row.className=hybrid?'gene':'field'
+   const select=control(row,'select')
+   select.setAttribute('aria-label',label+' species')
+   for(const [title,names] of Object.entries(speciesGroups)){
+    const group=control(select,'optgroup')
+    group.label=title
+    for(const name of names)group.append(new Option(name,name))
+   }
+   select.value=species.names[i]
+   select.onchange=()=>{
+    const old=species.names.indexOf(select.value)
+    if(old>=0)species.names[old]=species.names[i]
+    species.names[i]=select.value
+    buildSpecies();update()
+    root.querySelectorAll('select')[i].focus()
+   }
+   if(hybrid)speciesSlider(row,label+' weight',species.weights,i)
+  }
+ }
+ traits.forEach((name,i)=>{
+  const row=control(root,'div')
+  row.className='gene'
+  control(row,'span',name)
+  speciesSlider(row,name,species.traits,i)
+ })
+}
+for(const name of speciesModes)$('speciesMode').add(new Option(name,name))
+$('speciesMode').onchange=e=>{species.mode=e.target.value;buildSpecies();update()}
+buildSpecies()
+function buildRoutes(){
+ const root=$('routes')
+ root.replaceChildren()
+ for(const r of chosen){
+  const l=levels.get(r),box=control(root,'details'),title=control(box,'summary')
+  const grid=control(box,'div')
+  grid.className='domainGrid'
+  function refresh(){
+   title.textContent=r.name+' · '+(l.targets?l.targets.length+' selected':'Default')
+   grid.querySelectorAll('input').forEach((node,i)=>node.checked=!!l.targets?.includes(i))
+  }
+  domains.forEach((name,i)=>{
+   const label=control(grid,'label'),check=control(label,'input')
+   check.type='checkbox'
+   label.append(' '+name)
+   check.onchange=()=>{
+    const next=domains.map((_,j)=>j).filter(j=>j===i?check.checked:l.targets?.includes(j))
+    if(next.length)l.targets=next
+    else delete l.targets
+    refresh();update()
+   }
+  })
+  refresh()
+ }
+}
+const diversity='Explore the full vocabulary of each influence. Vary techniques, structure, materials, composition and historical details between generations. Avoid repeating the most familiar symbol. Keep design decisions consistent across this sheet.'
+function speciesLine(s){
+ const selection=s.mode==='Manual'?s.names[0]:s.mode==='Hybrid'?s.names.map((name,i)=>name+' '+s.weights[i]+'%').join(' + '):
+  s.mode==='Auto'?'Choose a coherent species from the influences':'Invent a distinct species and name it'
+ return 'Species · '+s.mode+' · '+selection+'. '+traits.map((name,i)=>name+' '+s.traits[i]+'%').join(', ')+'.'
+}
+function readSpecies(before){
+ const s=freshSpecies()
+ const found=before.match(/ Species · (Auto|Manual|Hybrid|Original Species) · ([^.]+)\. ([^.]+)\./)
+ if(!found)invalidPrompt()
+ s.mode=found[1]
+ if(s.mode==='Manual')s.names=[found[2],...s.names.filter(n=>n!==found[2])].slice(0,3)
+ if(s.mode==='Hybrid'){
+  const parts=found[2].split(' + ').map(v=>v.match(/^(.+) (\d{1,3})%$/))
+  if(parts.length!==3||parts.some(v=>!v))invalidPrompt()
+  s.names=parts.map(m=>m[1]);s.weights=parts.map(m=>+m[2])
+ }
+ s.traits=Array.from(found[3].matchAll(/(\d{1,3})%/g),m=>+m[1])
+ if(!validSpecies(s))invalidPrompt()
+ return s
+}
+function creationMode(cfg){
+ if(cfg.sheet!=='character'||cfg.combined)return 'lock'
+ return cfg.creator??'lock'
+}
+function genesisSubject(cfg){
+ const auto=cfg.creator==='auto',second=cfg.wardrobe==='second',s=cfg.species||freshSpecies()
+ const lock=auto?'Auto. If a character sheet is supplied, activate Reference Lock and use it as @image1. Lock the character’s appearance to the supplied character sheet. Preserve age, face, hair, physique, proportions, species, markings, mask, prosthetics and documented traits exactly. Ignore conflicting identity targets and species settings. Never reveal a concealed face. Otherwise activate Character Genesis without requesting a character reference.':'Character Genesis. Invent an original character even if an unrelated character appears in an attachment.'
+ const outfit=second?(auto?' If both exist, attach the character sheet first and the outfit sheet second. Use @image2 for clothing. Without a character, use the outfit sheet alone as @image1.':' Use the outfit sheet as @image1.')+' Ignore its wearer. Preserve the garment design and adapt the fit to the established anatomy.':''
+ return 'Create a character fashion sheet for '+(cfg.person.trim()||'the character')+'.\nHighest priority in every view: '+lock+' A blank layout guide defines composition only. Neither it nor an outfit sheet counts as a character reference.'+outfit+
+  '\nCharacter Genesis only · Establish one identity before drawing. '+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' Define age, gender presentation, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories, motifs and applicable transformation states.\n'+
+  speciesLine(s)+' Apply each percentage independently without normalization. Zero disables that contribution.'+
+  (s.mode==='Hybrid'&&!s.weights.some(Boolean)?' All weights are zero. Choose a species automatically.':'')+
+  ' Integrate skeletal structure, movement, sensory organs and surface traits into one viable body. Tailor clothing around its anatomy. Respect cultural traditions and distinguish invented biology from documented mythology.\nCreate a new character sheet using the layout below. Keep the established identity fixed across panels and subsequent outfit changes.'
+}
+function genesisRules(source,pair,auto){
+ const wardrobe=source==='second'?'Preserve the supplied outfit and adapt its fit.':source==='current'&&auto?'Restyle the reference clothing when present. Otherwise design an original outfit.':'Design an original outfit.'
+ const scope=auto?' For a supplied character, limit styles to clothing and rendering within the selected targets.':''
+ const consistency=pair?' Keep identity fixed. Change the outfit only in AFTER.':' Keep seams, materials, colors and accessories consistent across views.'
+ return [domains.join(', '),'Clothing and accessories','Illustration and rendering'].map((name,i)=>{
+  const instruction=i===2&&auto&&source==='current'?'Keep any existing outfit intact. Otherwise design it independently.':wardrobe
+  return instruction+' Default style targets · '+name+'. Explicit targets replace the default for that style.'+scope+consistency
+ })
+}
+
 const levels=new Map()
 const freshLevel=()=>({strength:100,locked:false})
 $('rollCount').max=rows.length
@@ -487,6 +660,7 @@ function bounds(){
 $('low').onchange=$('high').onchange=bounds
 function render(){
  renderOptions()
+ buildRoutes()
  $('picked').replaceChildren()
  for(const r of chosen){
   const slot=document.createElement('div')
@@ -500,6 +674,7 @@ function render(){
    const target=(slot.nextElementSibling||slot.previousElementSibling)?.querySelector('button')||$('addStyle')
    chosen.delete(r)
    levels.delete(r)
+   buildRoutes()
    setCount(chosen.size)
    slot.remove()
    renderOptions()
@@ -751,6 +926,7 @@ function referenceSlot(kind){
   choose.setAttribute('aria-label',choose.title)
   copy.hidden=remove.hidden=false
   $('sheet').value='character'
+  if(character&&$('creator').value==='genesis')$('creator').value='lock'
   if(fromOutfit)$('wardrobe').value='new'
   if(!character)$('wardrobe').value='second'
   refMessage('Local preview. Attach your reference in the generator. Images stay out of saves and links.')
@@ -801,7 +977,8 @@ $('saveBoard').onclick=()=>{
 function configuration(){
  return {
   app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
-  ...($('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
+  ...($('creator').value!=='genesis'&&$('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
+  creator:$('creator').value,species:structuredClone(species),
   styleLevels:[...chosen].map(r=>({...levels.get(r)})),
   roll:{count:+$('rollCount').value,keep:$('keepIntensity').checked,low:+$('low').value,high:+$('high').value},
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
@@ -826,6 +1003,7 @@ function diffusionPrompt(fx,pair){
 function expressionText(n){
  return n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Androgynous'
 }
+const genesisTasks={new:'Invent an original outfit.',second:'Dress the character in the referenced outfit.',current:'Restyle the existing outfit if available, otherwise invent one.'}
 const tasks={
  current:'Restyle the existing outfit.',
  second:'Dress the character in the referenced outfit.',
@@ -876,9 +1054,18 @@ function formatPrompt(cfg){
  const exp=expressionText(cfg.expression),o=cfg.sheet==='outfit'
  const source=o?'new':cfg.wardrobe??'new'
  const layout=o?'full':cfg.layout??'full',pair=layout==='pair'
+ const creation=creationMode(cfg),creating=creation!=='lock'
+ const task=creating?genesisTasks[source]:tasks[source]
+ const rules=creating?genesisRules(source,pair,creation==='auto'):modeRules(o,source,pair)
+ let layoutPrompt=layoutText(o,layout)
+ if(creating)layoutPrompt=layoutPrompt.replace('from the reference,','of the established character,').replace('reproduce the original character sheet outfit unchanged','show the starting outfit, using a simple base outfit when no original is available')
  const direction=!o&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
- const styles=cfg.styles.flatMap((id,i)=>{const n=cfg.styleLevels?.[i]?.strength??100;return n?['['+n+'%] '+styleText(catalog.get(id))]:[]}).concat(cfg.extra.trim()).filter(Boolean)
- const subject=o?`Create an outfit-only sheet. ${cfg.brief.trim()}
+ const styles=cfg.styles.flatMap((id,i)=>{
+  const {strength,targets}=cfg.styleLevels?.[i]??freshLevel()
+  const scope=creating&&targets?'(Targets: '+targets.map(j=>domains[j]).join(', ')+') ':''
+  return strength?['['+strength+'%] '+scope+styleText(catalog.get(id))]:[]
+ }).concat(cfg.extra.trim()).filter(Boolean)
+ const subject=creating?genesisSubject(cfg):o?`Create an outfit-only sheet. ${cfg.brief.trim()}
 Show only garments and accessories in natural three-dimensional drape with hollow openings and invisible supports. No wearer, visible mannequin, body parts, portraits, or figures anywhere, even in the detail studies. This rule overrides all influences.`:
  `Create a character fashion sheet for ${cfg.person.trim()||'the attached character'}.
 Highest priority in every view: preserve the reference face, age, complexion, hair, facial hair, build, height, anatomy, proportions and distinctive features exactly. Ignore conflicting style cues. Fit the clothes to the original body. Keep the character faithful to the reference. Use only documented traits and transformations.
@@ -886,13 +1073,29 @@ ${characterLock(pair,source,cfg.combined)}
 ${referenceRules(source,cfg.combined)}`
  return `${subject}
 
-${layoutText(o,layout)}
+${layoutPrompt}
 
-${direction}${tasks[source]} Garment expression only: ${exp}. Apply each influence independently at its stated intensity without normalization.
-${styles.length?cfg.mode+' — '+styles.join(' / '):''}
-${modeRules(o,source,pair)[modes.indexOf(cfg.mode)]}${diffusionPrompt(cfg.diffusion,pair)}`
+${direction}${task} Garment expression only: ${exp}. Apply each influence independently at its stated intensity without normalization.
+${styles.length?(creating&&cfg.mode===modes[0]?'All character domains':cfg.mode)+' — '+styles.join(' / '):''}
+${rules[modes.indexOf(cfg.mode)]}${styles.length?'\n'+diversity:''}${diffusionPrompt(cfg.diffusion,pair)}`
 }
 function update(){
+ const genesis=$('creator').value==='genesis',outfit=$('sheet').value==='outfit'
+ const auto=$('creator').value==='auto'
+ const locked=!outfit&&!genesis&&(!auto||($('combine').checked&&$('wardrobe').value==='second'))
+ const creating=!outfit&&!locked
+ $('creatorField').hidden=outfit
+ $('characterRef').hidden=!outfit&&genesis
+ $('species').hidden=!creating
+ $('speciesStatus').textContent=species.mode==='Manual'?species.names[0]:species.mode
+ $('routing').hidden=!creating||!chosen.size
+ $('modeLabel').textContent=creating?'Default targets':'Apply styles to'
+ $('mode').options[0].textContent=creating?'All character domains':'Clothing and illustration'
+ $('identityHint').textContent=locked?'Reference Lock · Attach the character sheet in your generator.':
+  auto?'Auto · Create a character unless you attach a character sheet. A blank guide only sets layout.':'Create a new character from the styles and species below.'
+ $('wardrobe').options[0].disabled=genesis&&!outfit
+ $('wardrobe').options[0].textContent=creating&&auto?'Restyle if present, otherwise new':'Restyle existing outfit'
+ if(genesis&&!outfit&&$('wardrobe').value==='current')$('wardrobe').value='new'
  const cfg=configuration(),o=cfg.sheet==='outfit'
  const fx=cfg.diffusion,amount=diffusionAmount(fx)
  $('fxBody').hidden=!fx.enabled
@@ -900,7 +1103,7 @@ function update(){
  $('value').textContent=expressionText(cfg.expression)
  $('identity').hidden=o
  $('outfitRef').hidden=o
- $('combineRow').hidden=o||cfg.wardrobe!=='second'
+ $('combineRow').hidden=o||genesis||cfg.wardrobe!=='second'
  $('saveBoard').hidden=!cfg.combined
  $('saveBoard').disabled=!characterRef.image()||!outfitRef.image()
  $('refStatus').hidden=o&&!$('refStatus').classList.contains('error')
@@ -916,12 +1119,20 @@ function update(){
   second?'Attach the character sheet as @image1 and the outfit sheet as @image2 in your generator.':
   'Attach the character sheet first as @image1 in your generator. Include the prompt to create a new sheet with the finished outfit.'
  drawGuide(o,cfg.layout)
+ if(creating){
+  if(auto&&characterRef.image())$('identityHint').textContent='Auto · Attach your preview in the generator. A character locks identity. A blank guide sets layout only.'
+  $('sourceHelp').textContent=second?'Use the outfit sheet for garments only. Ignore its wearer.':
+   cfg.wardrobe==='current'?'Restyle supplied clothing or invent a new outfit if none is supplied.':'Create a new outfit fitted to the established anatomy.'
+  $('help').textContent=(second?(auto?'Attach the outfit alone or put the character first and the outfit second. ':'Attach only the outfit sheet. '):'')+
+   'A layout guide is optional. Save the generated character sheet and attach it in Reference Lock for future outfit changes.'
+ }
  $('promptText').value=formatPrompt(cfg)
  $('copy').textContent='Copy prompt'
 }
 for(const id of ['q','group'])$(id).oninput=renderOptions
-for(const id of ['sheet','wardrobe','layout','brief','person','mode','slider','extra','combine'])$(id).oninput=update
+for(const id of ['sheet','wardrobe','layout','brief','person','mode','slider','extra','combine','creator'])$(id).oninput=update
 $('onCharacter').onclick=()=>{
+ $('creator').value='lock'
  $('sheet').value='character'
  $('wardrobe').value='current'
  update()
@@ -953,7 +1164,7 @@ $('randomize').onclick=()=>{
   if(!remaining)continue
   remaining--
   const strength=$('keepIntensity').checked?l.strength:low+Math.floor(Math.random()*(high-low+1))
-  next.set(draw(pool.length?pool:fallback),{strength,locked:false})
+  next.set(draw(pool.length?pool:fallback),{...l,strength,locked:false})
  }
  chosen.clear()
  levels.clear()
@@ -981,7 +1192,11 @@ function validate(cfg){
     !Number.isInteger(cfg.expression)||Math.abs(cfg.expression)>100||
     !Array.isArray(cfg.styles)||cfg.styles.length>rows.length||!unique(cfg.styles)||
     !cfg.styles.every(id=>catalog.has(id)))throw Error('Invalid sheet settings or unrecognized style.')
- if(cfg.styleLevels!==undefined&&(!Array.isArray(cfg.styleLevels)||cfg.styleLevels.length!==cfg.styles.length||!cfg.styleLevels.every(validLevel)))throw Error('Invalid style intensities.')
+ if(cfg.creator!==undefined&&!['auto','lock','genesis'].includes(cfg.creator))throw Error('Invalid character mode.')
+ if(cfg.creator==='genesis'&&cfg.combined)throw Error('Genesis needs a separate outfit reference.')
+ if(cfg.species!==undefined&&!validSpecies(cfg.species))throw Error('Invalid species settings.')
+ const validTargets=t=>t===undefined||(Array.isArray(t)&&t.length>0&&unique(t)&&t.every(i=>Number.isInteger(i)&&i>=0&&i<domains.length))
+ if(cfg.styleLevels!==undefined&&(!Array.isArray(cfg.styleLevels)||cfg.styleLevels.length!==cfg.styles.length||!cfg.styleLevels.every(l=>validLevel(l)&&validTargets(l.targets))))throw Error('Invalid style intensities.')
  const roll=cfg.roll
  if(roll!==undefined&&(!roll||typeof roll.keep!=='boolean'||![roll.count,roll.low,roll.high].every(Number.isInteger)||roll.count<1||roll.count>rows.length||roll.low<0||roll.high>100||roll.low>roll.high))throw Error('Invalid style randomizer.')
  if(!validLevel(fx)||typeof fx.enabled!=='boolean')throw Error('Invalid diffusion settings.')
@@ -997,6 +1212,9 @@ function restore(cfg){
  characterRef.clear()
  outfitRef.clear()
  $('refStatus').textContent=''
+ $('creator').value=cfg.creator??(cfg.sheet==='outfit'?'auto':'lock')
+ species=structuredClone(cfg.species??freshSpecies())
+ buildSpecies()
  $('combine').checked=!!cfg.combined
  for(const id of ['sheet','person','brief','mode','extra'])$(id).value=cfg[id]
  $('layout').value=cfg.layout??'full'
@@ -1048,17 +1266,21 @@ function importedStyle(part){
 }
 function readStyles(text,cfg){
  if(!text)return
- const header=text.match(/^(Clothing and illustration|Clothing only|Illustration only)\s*[-–—:]\s*/i)
- if(!header||keyText(header[1])!==keyText(cfg.mode))invalidPrompt()
+ const header=text.match(/^(All character domains|Clothing and illustration|Clothing only|Illustration only)\s*[-–—:]\s*/i)
+ if(!header||keyText(header[1])!==keyText(creationMode(cfg)!=='lock'&&cfg.mode===modes[0]?'All character domains':cfg.mode))invalidPrompt()
  const parts=text.slice(header[0].length).split(' / ')
  cfg.styleLevels=[]
  const remaining=[],selected=new Set()
  for(const part of parts){
   const prefix=part.match(/^\[(\d{1,3})%\]\s*/)
-  const id=importedStyle(part.slice(prefix?.[0].length||0))
+  const entry=part.slice(prefix?.[0].length||0)
+  const target=entry.match(/^\(Targets: ([^)]+)\)\s*/)
+  const id=importedStyle(entry.slice(target?.[0].length||0))
   if(id&&!selected.has(id)){
    selected.add(id)
-   cfg.styleLevels.push({strength:Number(prefix?.[1]??100),locked:false})
+   const l={strength:Number(prefix?.[1]??100),locked:false}
+   if(target)l.targets=target[1].split(', ').map(name=>domains.indexOf(name))
+   cfg.styleLevels.push(l)
   }
   else remaining.push(part)
  }
@@ -1105,16 +1327,21 @@ function parsePrompt(text){
  const exp=/Garment expression only: (Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. (?:Blend influences intuitively|Apply each influence independently at its stated intensity without normalization)\./i.exec(source.slice(stop))
  if(!exp)invalidPrompt()
  const before=source.slice(0,stop+exp.index).trimEnd()
- const task=Object.keys(tasks).find(key=>before.endsWith(tasks[key]))
+ const intro=before.slice(stop+boundary.length).trimStart()
+ const creator=outfit?'auto':intro.startsWith('Auto.')?'auto':intro.startsWith('Character Genesis.')?'genesis':'lock'
+ const creating=!outfit&&creator!=='lock'
+ const actions=creating?genesisTasks:tasks
+ const task=Object.keys(actions).find(key=>before.endsWith(actions[key]))
  if(!task||(outfit&&task!=='new'))invalidPrompt()
  const layoutId=outfit?'full':Object.keys(characterLayouts).find(k=>before.slice(stop).includes(characterLayouts[k]+' · '))||'full'
  const marker=' Outfit brief · '
  const briefStart=outfit?-1:before.indexOf(marker,stop)
- const brief=briefStart<0?'':before.slice(briefStart+marker.length,-tasks[task].length).trim()
+ const brief=briefStart<0?'':before.slice(briefStart+marker.length,-actions[task].length).trim()
  const cfg={
   app:'Fashionations',version:1,sheet:outfit?'outfit':'character',wardrobe:outfit?'current':task,layout:layoutId,
   ...(task==='second'&&before.slice(stop).includes(combinedNotice)?{combined:true}:{}),
-  person:!outfit&&subject!=='the attached character'?subject:'',
+  creator,species:creating?readSpecies(before):freshSpecies(),
+  person:!outfit&&subject!==(creating?'the character':'the attached character')?subject:'',
   brief:outfit?subject:brief,expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
   mode:modes[0],styles:[],extra:'',diffusion:readDiffusion('')
  }
@@ -1131,14 +1358,14 @@ function parsePrompt(text){
  }
  if(!templates.some(t=>layoutKey(t)===layoutKey(before)))invalidPrompt()
  const rest=source.slice(stop+exp.index+exp[0].length).trim()
- const rules=modeRules(outfit,task,layoutId==='pair')
+ const rules=creating?genesisRules(task,layoutId==='pair',creator==='auto'):modeRules(outfit,task,layoutId==='pair')
  const positions=rules.map(rule=>rest.lastIndexOf(rule))
  const at=Math.max(...positions)
  if(at<0)invalidPrompt()
  const idx=positions.indexOf(at)
  cfg.mode=modes[idx]
  readStyles(rest.slice(0,at).trim(),cfg)
- cfg.diffusion=readDiffusion(rest.slice(at+rules[idx].length).trim().replace(/\s+/g,' '),layoutId==='pair')
+ cfg.diffusion=readDiffusion(rest.slice(at+rules[idx].length).trim().replace(diversity,'').trim().replace(/\s+/g,' '),layoutId==='pair')
  validate(cfg)
  return cfg
 }
@@ -1219,8 +1446,8 @@ function importText(text){
   $('pastePanel').open=false
   $('pasteText').value=''
   const count=cfg.styles.length
-  const summary=[$('sheet').selectedOptions[0].text,count+(count===1?' style':' styles'),cfg.mode,expressionText(cfg.expression),'Diffusion '+$('fxStatus').textContent]
-  if(cfg.sheet==='character')summary.splice(1,0,$('wardrobe').selectedOptions[0].text,$('layout').selectedOptions[0].text)
+  const summary=[$('sheet').selectedOptions[0].text,count+(count===1?' style':' styles'),$('mode').selectedOptions[0].text,expressionText(cfg.expression),'Diffusion '+$('fxStatus').textContent]
+  if(cfg.sheet==='character')summary.splice(1,0,$('creator').selectedOptions[0].text,$('wardrobe').selectedOptions[0].text,$('layout').selectedOptions[0].text)
   const note=json?'':(cfg.extra?' Other wording is in Additional influences.':'')+
    (keyText(text)!==keyText($('promptText').value)?' Review the updated prompt before copying.':'')
   notifySetup((json?'Restored the full setup from JSON. ':'Selected · ')+summary.join(' · ')+note)
