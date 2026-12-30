@@ -16,19 +16,61 @@
 <meta name="twitter:image" content="https://societiesdeadpoet.github.io/Noctune-Fashionations/assets/fashionations-alpha.png">
 <meta name="twitter:image:alt" content="The Blightworn Wanderer and The Living Manuscript Attendant shown side by side with garment details and color palettes.">
 <style>
-*{box-sizing:border-box}body{background:#171519;color:#f7ecdf;font:16px/1.5 Georgia;margin:4vw auto;width:92%;max-width:1240px}small,label,button,input,select,textarea,footer{font:14px/1.5 system-ui}small,footer,a{color:#d8b992}h1{font:normal clamp(36px,6vw,74px) Georgia;margin:6px 0 24px}main{display:grid;grid-template-columns:1.6fr 1fr;gap:28px}section,aside{border-top:1px solid #967656;padding-top:18px}input,select,textarea,button{background:#28232a;color:inherit;border:1px solid #584b50;border-radius:6px;padding:10px;max-width:100%}input,textarea{width:100%;accent-color:#dcab8a}button{cursor:pointer;text-align:left}button:hover,button[aria-pressed=true]{border-color:#eab98e;background:#572438}b{font:21px Georgia;display:block;margin:6px 0}#grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-height:68vh;overflow:auto;margin-top:12px}#grid button{font-family:Georgia;font-size:16px}#grid span{display:block;font:13px/1.45 system-ui;color:#d8cdd0}#picked button{padding:4px 8px;margin:3px}label{display:block;margin:12px 0}textarea{height:210px}#copy{background:#e7c49e;color:#221821}footer{margin-top:28px} @media(max-width:800px){main,#grid{grid-template-columns:1fr}#grid{max-height:42vh}}
-summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;border:1px solid #584b50;border-radius:6px}summary small{float:right}#grid{grid-template-columns:1fr;max-height:min(30vh,260px);gap:4px}#grid b{font-size:16px;margin:0}#grid small{float:right;font-size:11px}section,aside{min-width:0}textarea{height:300px}
-@media(min-width:801px){main{grid-template-columns:1fr 1fr}}
-[hidden]{display:none}#guide{width:100%;display:block;margin:8px 0}#fx input[type=checkbox]{width:auto}#fx button,#fx select{padding:6px}#fx fieldset{min-width:0;border:1px solid #584b50;margin:10px 0}#fx legend{color:#d8b992}.fxrow{display:flex;align-items:center;gap:5px;margin:6px 0;flex-wrap:wrap}.fxrow select,.fxrow input[type=range]{flex:1;min-width:100px}.fxrow output{min-width:44px;text-align:right}.fxrow label{margin:0}#fx button:disabled{opacity:.5;cursor:default}
+*{box-sizing:border-box}
+body{background:#171519;color:#f7ecdf;font:16px/1.5 Georgia;margin:16px auto;width:94%;max-width:1240px}
+small,label,button,input,select,textarea,footer{font:14px/1.5 system-ui}
+small,footer,a{color:#d8b992}
+h1{font:normal clamp(34px,4vw,48px)/1.1 Georgia;margin:0 0 12px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+section,aside{min-width:0;border-top:1px solid #967656;padding-top:10px}
+input,select,textarea,button,summary{background:#28232a;color:inherit;border:1px solid #584b50;border-radius:6px;padding:7px 9px;max-width:100%;min-width:0}
+input,textarea{width:100%;accent-color:#dcab8a}
+button,summary{cursor:pointer;text-align:left}
+button:hover,button[aria-expanded=true]{border-color:#eab98e;background:#572438}
+label{display:block;margin:0 0 8px}
+.field{display:grid;grid-template-columns:150px minmax(0,1fr);align-items:center;gap:6px}
+textarea{display:block;height:240px;margin-top:4px}
+#copy{background:#e7c49e;color:#221821}
+footer{margin-top:14px}
+summary{font:15px/1.4 system-ui}
+summary small{float:right}
+#styleBar,#filters,#picked{display:flex;gap:6px;margin-bottom:8px}
+#addStyle,#q,#group{flex:1;min-width:0}
+#addStyle{color:#e7c49e}
+#picked{flex-wrap:wrap;max-height:108px;overflow:auto}
+#picked:empty{display:none}
+#picked button{padding:3px 8px;overflow-wrap:anywhere}
+#fx,#onCharacter{margin-bottom:8px}
+#help{margin:10px 0}
+@media(max-width:800px){main{grid-template-columns:1fr;gap:10px}}
+@media(max-width:560px),(min-width:801px) and (max-width:960px){
+ .field{grid-template-columns:106px minmax(0,1fr)}
+ .field select{padding-inline:4px}
+ #styleBar button{padding-inline:7px}
+ #filters{flex-wrap:wrap}
+ #q,#group{flex-basis:150px}
+}
+@media(max-width:359px){.field{grid-template-columns:1fr;gap:1px}#styleBar button{padding-inline:5px}#addStyle{padding-inline:4px}}
+.references{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.reference{display:flex;align-items:center;gap:5px;min-width:0;flex-wrap:wrap}
+.reference img{width:62px;height:44px;object-fit:contain;border:1px solid #967656;border-radius:4px}
+.reference button{padding:6px 8px}
+#refStatus{display:block;margin-bottom:8px;overflow-wrap:anywhere}
+#refStatus:empty{display:none}
+#combineRow{margin-bottom:8px}
+#combineRow input{width:auto}
+#combineRow label{margin:0}
+#refStatus.error{color:#ffb8ad}
+[hidden],#filters[hidden],#combineRow[hidden]{display:none}#guide{width:100%;display:block;margin:8px 0}#fx input[type=checkbox]{width:auto}#fx button,#fx select{padding:6px}#fx fieldset{min-width:0;border:1px solid #584b50;margin:10px 0}#fx legend{color:#d8b992}.fxrow{display:flex;align-items:center;gap:5px;margin:6px 0;flex-wrap:wrap}.fxrow select,.fxrow input[type=range]{flex:1;min-width:100px}.fxrow output{min-width:44px;text-align:right}.fxrow label{margin:0}#fx button:disabled{opacity:.5;cursor:default}
 .actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-#projects{margin:18px 0;padding:16px;border:1px solid #584b50;border-radius:10px;background:#201c21}
+#projects{margin:12px 0;padding:12px;border:1px solid #584b50;border-radius:10px;background:#201c21}
 #projects h2{font:normal 23px Georgia;margin:0 0 6px}
 #projects small{display:block;line-height:1.5}
 #projects .actions{margin-top:10px}
 #projects input,#projects select{width:0;min-width:135px;flex:1}
 #projects .files{padding-top:12px;border-top:1px solid #584b50;margin:14px 0 8px}
 #projects button:disabled{opacity:.55;cursor:default}
-#sourceHelp{display:block;margin:-4px 0 14px}#onCharacter{color:#e7c49e}
+#sourceHelp{display:block;margin:-2px 0 8px}#onCharacter{color:#e7c49e}
 #pastePanel{margin:10px 0}
 #pasteText{height:110px;display:block;margin-top:6px}
 #projectStatus{font:14px/1.5 system-ui;overflow-wrap:anywhere;color:#c0e0c1}
@@ -37,10 +79,15 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
 @media(max-width:450px){#projects select{flex-basis:100%}}
 </style>
 <small>N O C T U N E　 /　 COSTUME STUDIO</small><h1>Fashionations</h1>
-<main><section><label>Sheet type <select id=sheet><option value=character>Character sheet</option><option value=outfit>Outfit only</option></select></label>
-<div id=identity><small>◆　CHARACTER PRESERVATION　 /　 ALWAYS ON</small>
-<label>Character name (optional)<input id=person placeholder="Use the name on the attached sheet"></label>
-<label>Outfit source
+<main><section><label class=field>Sheet type <select id=sheet><option value=character>Character sheet</option><option value=outfit>Outfit only</option></select></label>
+<div class=references>
+ <div class=reference id=characterRef></div>
+ <div class=reference id=outfitRef></div>
+</div>
+<small id=refStatus role=status></small>
+<div id=identity><small>◆　@image1 · CHARACTER LOCKED</small>
+<label class=field>Character name<input id=person placeholder="Optional · as shown on sheet"></label>
+<label class=field>Outfit source
  <select id=wardrobe aria-describedby=sourceHelp>
   <option value=current>Restyle existing outfit</option>
   <option value=second>Use a separate outfit sheet</option>
@@ -48,26 +95,35 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
  </select>
 </label>
 <small id=sourceHelp></small>
-<label>Character layout
+<label class=field>Layout
  <select id=layout>
   <option value=full>Full fashion sheet</option>
   <option value=turn>Portrait + turnaround</option>
   <option value=pair>Before &amp; after</option>
  </select>
-</label></div>
-<label id=design>Outfit name or brief (optional)<input id=brief placeholder="Midnight opera coat"></label>
+</label>
+<div class=actions id=combineRow hidden>
+ <label><input type=checkbox id=combine> One combined reference</label>
+ <button type=button id=saveBoard>Download reference PNG</button>
+</div></div>
+<label class=field id=design>Outfit brief<input id=brief placeholder="Optional · name or description"></label>
 <button type=button id=onCharacter hidden>Apply this style to a character</button>
-<label>Apply selected styles to <select id=mode><option>Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
-<details id=library><summary>Art styles <small id=total></small></summary><label>Search styles, techniques and descriptions<input id=q type=search placeholder="Try Expressionism"></label>
-<select id=group aria-label="Category"><option value="">All categories</option></select> <small id=count></small>
-<div id=grid></div></details>
-<button type=button id=addStyle aria-controls=library>+ Add style</button>
-<button type=button id=randomize style="margin:8px 0" title="Randomize three styles or keep your larger selection size">⚄ Randomize styles</button><div id=picked aria-live=polite></div>
+<label class=field>Apply styles to <select id=mode><option>Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
+<div id=styleBar>
+ <select id=addStyle aria-label="Add art style"></select>
+ <button type=button id=filterStyles aria-expanded=false aria-controls=filters>Filter</button>
+ <button type=button id=randomize title="Randomize three styles or keep your larger selection size">⚄ Randomize</button>
+</div>
+<div id=filters hidden>
+ <input id=q type=search placeholder="Search styles" aria-label="Search styles, techniques and descriptions">
+ <select id=group aria-label="Category"><option value="">All categories</option></select>
+</div>
+<div id=picked aria-live=polite></div>
 <details id=fx><summary>Visual diffusion <small id=fxStatus>Off</small></summary>
 <label><input id=fxOn type=checkbox> Enable visual diffusion</label>
 <div id=fxBody hidden><small>Global intensity sets how much of the outfit changes. Each layer has its own strength. Zero mutes it. Locks protect settings from dice rolls.</small>
 <div id=fxControls></div><button id=rollFx>⚄ Randomize diffusion</button></div></details>
-<label>Additional influences<input id=extra placeholder="Silver moth, midnight rain"></label>
+<label class=field>Additional influences<input id=extra placeholder="Silver moth, midnight rain"></label>
 <label>Garment expression · <output id=value></output><input type=range min=-100 max=100 value=0 id=slider>Masculine <span style="float:right">Feminine</span></label>
 </section><aside><label>Fashion sheet prompt<textarea readonly id=promptText></textarea></label>
 <div class=actions><button id=copy>Copy prompt</button><button id=downloadTxt>Download TXT</button><button id=clear>Clear styles</button></div>
@@ -96,7 +152,7 @@ summary{cursor:pointer;font:15px system-ui;background:#28232a;padding:11px;borde
 <small>Import selects the settings in your prompt. JSON and links include the character name and outfit brief, even when hidden. Attach images separately.</small>
 <div id=projectStatus role=status></div>
 </section>
-<p id=help></p><details><summary>Sheet template · 16∶9</summary><canvas id=guide width=1680 height=945></canvas><button id=save>Download template PNG</button></details></aside></main>
+<p id=help></p><details id=templatePanel><summary>Sheet template · 16∶9</summary><canvas id=guide width=1680 height=945></canvas><button id=save>Download template PNG</button></details></aside></main>
 <footer>Style catalog from <a href="https://societiesdeadpoet.github.io/Narrative-Hallucinations/4.1/">Narrative Hallucinations</a></footer>
 <script>
 // Original descriptive catalog. Entries are movements, techniques, media or thematic variants, not claims of artist affiliation.
@@ -370,20 +426,53 @@ const NH_CATALOG_ROWS=Object.entries(NH_CATALOG).flatMap(([group,sub])=>Object.e
 
 const $=id=>document.getElementById(id), rows=NH_CATALOG_ROWS, chosen=new Set()
 for(const g of Object.keys(NH_CATALOG))$('group').add(new Option(g,g))
-document.onkeydown=e=>{if(e.key==='Escape'&&$('library').open){$('library').open=false;document.querySelector('summary').focus()}}
-document.addEventListener('click',e=>{if(!e.composedPath().includes($('library')))$('library').open=false})
-function render(){
- $('total').textContent=chosen.size?chosen.size+' selected':rows.length+' available'
- const list=rows.filter(r=>(!$('group').value||r.group===$('group').value)&&Object.values(r).join(' ').toLowerCase().includes($('q').value.trim().toLowerCase()))
- $('count').textContent=list.length+' of '+rows.length
- $('grid').replaceChildren()
- function toggle(r){chosen.has(r)?chosen.delete(r):chosen.add(r);render()}
+const sortedStyles=rows.slice().sort((a,b)=>a.group.localeCompare(b.group)||a.name.localeCompare(b.name))
+function renderOptions(){
+ const picker=$('addStyle'),group=$('group').value,query=$('q').value.trim().toLowerCase()
+ const list=sortedStyles.filter(r=>(!group||r.group===group)&&Object.values(r).join(' ').toLowerCase().includes(query))
+ const placeholder=new Option(list.length?'Add style ('+list.length+')':'No matches','')
+ placeholder.disabled=true
+ picker.replaceChildren(placeholder)
+ let section
  for(const r of list){
- const btn=document.createElement('button')
- for(const [tag,v] of [['small',r.family],['b',r.name],['span',r.description]]){let e=document.createElement(tag);e.textContent=v;btn.append(e)}
- btn.setAttribute('aria-pressed',chosen.has(r));btn.onclick=()=>toggle(r);$('grid').append(btn)}
+  if(section?.label!==r.group){
+   section=document.createElement('optgroup')
+   section.label=r.group
+   picker.append(section)
+  }
+  const option=new Option(r.name,r.id)
+  option.title=r.family+' · '+r.description
+  option.disabled=chosen.has(r)
+  section.append(option)
+ }
+ picker.value=''
+ picker.disabled=!list.length
+}
+function toggleFilters(show){
+ $('filters').hidden=!show
+ $('filterStyles').setAttribute('aria-expanded',String(show))
+ if(show)$('q').focus()
+ else $('q').value=$('group').value=''
+}
+function render(){
+ renderOptions()
  $('picked').replaceChildren()
- for(const r of chosen){let e=document.createElement('button');e.textContent=r.name+' ×';e.onclick=()=>toggle(r);$('picked').append(e)}
+ for(const r of chosen){
+  const chip=document.createElement('button')
+  chip.textContent=r.name+' ×'
+  chip.title=r.group+' · '+r.description
+  chip.setAttribute('aria-label','Remove '+r.name+' ('+r.group+')')
+  chip.onclick=()=>{
+   const target=chip.nextElementSibling||chip.previousElementSibling||$('addStyle')
+   chosen.delete(r)
+   chip.remove()
+   renderOptions()
+   update()
+   if(target.disabled)$('filterStyles').focus()
+   else target.focus()
+  }
+  $('picked').append(chip)
+ }
  update()
 }
 function drawGuide(o,layout){
@@ -528,9 +617,142 @@ buildFx()
 const modes=Array.from($('mode').options,o=>o.value)
 const catalog=new Map(rows.map(row=>[row.id,row]))
 const styleText=r=>r.name+' — '+r.description
+// Files stay in this tab. Only the reference instructions belong in a setup.
+function refMessage(message,error=false){
+ $('refStatus').hidden=false
+ $('refStatus').textContent=message
+ $('refStatus').classList.toggle('error',error)
+}
+function referenceSlot(kind){
+ const box=$(kind+'Ref'),character=kind==='character'
+ const input=document.createElement('input')
+ input.type='file'
+ input.id=kind+'File'
+ input.accept='image/png,image/jpeg,image/webp'
+ input.hidden=true
+ function button(text,action){
+  const btn=document.createElement('button')
+  btn.type='button'
+  btn.textContent=text
+  btn.onclick=action
+  return btn
+ }
+ const label='Upload '+kind+' sheet'
+ const choose=button(label,()=>input.click())
+ const copy=button('Copy',async()=>{
+  const original=image
+  if(!navigator.clipboard?.write||!window.ClipboardItem){
+   refMessage('Attach the original '+kind+' image in your editor. Image copying is unavailable.',true)
+   return
+  }
+  try{
+   const png=new Promise((resolve,reject)=>{
+    const canvas=document.createElement('canvas')
+    canvas.width=original.naturalWidth
+    canvas.height=original.naturalHeight
+    canvas.getContext('2d').drawImage(original,0,0)
+    canvas.toBlob(blob=>blob?resolve(blob):reject(),'image/png')
+   })
+   await navigator.clipboard.write([new ClipboardItem({'image/png':png})])
+   if(original===image)refMessage('Copied the '+kind+' sheet. Paste it into your image editor, then copy the prompt.')
+  }catch{refMessage('Clipboard unavailable. Attach the original '+kind+' image in your editor.',true)}
+ })
+ copy.setAttribute('aria-label','Copy '+kind+' image')
+ const remove=button('×',()=>{clear();refMessage('');update();choose.focus()})
+ remove.setAttribute('aria-label','Remove '+kind+' sheet')
+ let image=null,request=0
+ function clear(){
+  request++
+  if(image){URL.revokeObjectURL(image.src);image.remove()}
+  image=null
+  choose.textContent=label
+  choose.title=label
+  choose.setAttribute('aria-label',label)
+  copy.hidden=remove.hidden=true
+  input.value=''
+ }
+ box.append(input,choose,copy,remove)
+ clear()
+ input.onchange=async()=>{
+  const file=input.files[0]
+  if(!file)return
+  input.value=''
+  const current=++request
+  if(!['image/png','image/jpeg','image/webp'].includes(file.type)){
+   refMessage('Choose a PNG, JPEG or WebP sheet.',true)
+   return
+  }
+  const next=new Image()
+  next.alt=kind+' sheet preview'
+  next.title=file.name
+  next.src=URL.createObjectURL(file)
+  try{await next.decode()}
+  catch{
+   URL.revokeObjectURL(next.src)
+   if(current===request)refMessage('Unable to open the image. Try a PNG, JPEG or WebP sheet.',true)
+   return
+  }
+  if(current!==request){URL.revokeObjectURL(next.src);return}
+  const fromOutfit=$('sheet').value==='outfit'
+  clear()
+  image=next
+  box.prepend(image)
+  choose.textContent=character?'Character ↻':'Outfit ↻'
+  choose.title='Replace '+kind+' sheet'
+  choose.setAttribute('aria-label',choose.title)
+  copy.hidden=remove.hidden=false
+  $('sheet').value='character'
+  if(fromOutfit)$('wardrobe').value='new'
+  if(!character)$('wardrobe').value='second'
+  refMessage('Local preview. Attach your reference in the generator. Images stay out of saves and links.')
+  update()
+ }
+ return {clear,image:()=>image}
+}
+const characterRef=referenceSlot('character'),outfitRef=referenceSlot('outfit')
+$('saveBoard').onclick=()=>{
+ const images=[characterRef.image(),outfitRef.image()]
+ if(!images.every(Boolean))return
+ // Stack uncropped sheets. Never draw text over the references.
+ const scale=i=>i.naturalHeight/i.naturalWidth
+ const ratio=scale(images[0])+scale(images[1])
+ const width=Math.floor(Math.min(4096,Math.max(...images.map(i=>i.naturalWidth)),4096/(ratio+.1)))
+ const band=Math.floor(width*.05)
+ const heights=images.map(i=>Math.floor(width*scale(i)))
+ if(width<200||heights.some(h=>!h)){refMessage('Use two larger sheets, or attach the originals separately.',true);return}
+ const canvas=document.createElement('canvas')
+ canvas.width=width
+ canvas.height=heights[0]+heights[1]+2*band
+ const ctx=canvas.getContext('2d')
+ ctx.fillStyle='#fff'
+ ctx.fillRect(0,0,width,canvas.height)
+ ctx.textBaseline='middle'
+ ctx.font='bold '+Math.floor(band*.55)+'px system-ui'
+ let y=0
+ images.forEach((image,index)=>{
+  ctx.fillStyle='#171519'
+  ctx.fillRect(0,y,width,band)
+  ctx.fillStyle='#fff'
+  ctx.fillText(index?'B   /   OUTFIT ONLY':'A   /   CHARACTER SHEET',band*.5,y+band/2)
+  y+=band
+  ctx.drawImage(image,0,y,width,heights[index])
+  y+=heights[index]
+ })
+ canvas.toBlob(blob=>{
+  if(!blob){refMessage('Could not create the PNG. Attach the sheets separately.',true);return}
+  const link=document.createElement('a')
+  link.download='Fashionations-Reference.png'
+  link.href=URL.createObjectURL(blob)
+  link.click()
+  setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+  refMessage('Attach the downloaded reference PNG with the matching prompt.')
+ },'image/png')
+}
+
 function configuration(){
  return {
   app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
+  ...($('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
   diffusion:{enabled:$('fxOn').checked,...globalFx,...stacks}
  }
@@ -560,9 +782,16 @@ const tasks={
 }
 const referenceNotice='Attach your preferred character sheet to change the outfit. If it is missing, ask for it before generating. Keep these instructions off the artwork.'
 const secondNotice='Attach your preferred character sheet first and the outfit sheet second. If either is missing, ask for it before generating. Keep these instructions off the artwork.'
-function referenceRules(source){
+const combinedNotice='Use the single combined reference PNG. Sheet B (bottom) supplies the outfit only. Omit the reference headers and divider from the new sheet.'
+function characterLock(pair,source,combined){
+ const target=combined?'Use the top sheet A in @image1 as the character sheet for the outfit change.':
+  'Use @image1 as the character sheet for the outfit change.'+(source==='second'?' Use @image2 for the outfit only.':'')
+ const outfit=pair?'Show the original outfit in BEFORE and the outfit created by this prompt in AFTER.':'Dress that same character in the outfit created by this prompt in every view.'
+ return target+' Lock the character’s appearance to the supplied character sheet. Create a new character sheet using the layout below. '+outfit+' Never redesign the character or substitute a different wearer.'
+}
+function referenceRules(source,combined=false){
  const anchors=' Preserve the character’s species, markings, distinguishing features and any signature mask or prosthetics exactly as shown. Keep the same masked or unmasked state in every view. Never invent a concealed face.'
- if(source==='second')return secondNotice+' The first sheet alone defines the character.'+anchors+' Use the second only for garments, accessories, colors, materials and construction. Ignore any wearer, pose, body shape or identity on that sheet. Replace the original clothing with this outfit, tailoring it around the character’s features without blending identities.'
+ if(source==='second')return (combined?combinedNotice:secondNotice+' The first sheet alone defines the character.')+anchors+' Use the second only for garments, accessories, colors, materials and construction. Ignore any wearer, pose, body shape or identity on that sheet. Replace the original clothing with this outfit, tailoring it around the character’s features without blending identities.'
  if(source==='current')return referenceNotice+anchors+' Use the original clothing as the starting point. Carry recognizable motifs and identity-defining accessories into the converted design.'
  return referenceNotice+anchors
 }
@@ -596,13 +825,14 @@ function formatPrompt(cfg){
  const exp=expressionText(cfg.expression),o=cfg.sheet==='outfit'
  const source=o?'new':cfg.wardrobe??'new'
  const layout=o?'full':cfg.layout??'full',pair=layout==='pair'
- const direction=source!=='new'&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
+ const direction=!o&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
  const styles=cfg.styles.map(id=>styleText(catalog.get(id))).concat(cfg.extra.trim()).filter(Boolean)
  const subject=o?`Create an outfit-only sheet. ${cfg.brief.trim()}
 Show only garments and accessories in natural three-dimensional drape with hollow openings and invisible supports. No wearer, visible mannequin, body parts, portraits, or figures anywhere, even in the detail studies. This rule overrides all influences.`:
  `Create a character fashion sheet for ${cfg.person.trim()||'the attached character'}.
 Highest priority in every view: preserve the reference face, age, complexion, hair, facial hair, build, height, anatomy, proportions and distinctive features exactly. Ignore conflicting style cues. Fit the clothes to the original body. Keep the character faithful to the reference. Use only documented traits and transformations.
-${referenceRules(source)}`
+${characterLock(pair,source,cfg.combined)}
+${referenceRules(source,cfg.combined)}`
  return `${subject}
 
 ${layoutText(o,layout)}
@@ -618,36 +848,41 @@ function update(){
  $('fxStatus').textContent=amount?amount+'%':fx.enabled?'Muted':'Off'
  $('value').textContent=expressionText(cfg.expression)
  $('identity').hidden=o
- $('design').hidden=!o&&cfg.wardrobe==='new'
+ $('outfitRef').hidden=o
+ $('combineRow').hidden=o||cfg.wardrobe!=='second'
+ $('saveBoard').hidden=!cfg.combined
+ $('saveBoard').disabled=!characterRef.image()||!outfitRef.image()
+ $('refStatus').hidden=o&&!$('refStatus').classList.contains('error')
  $('onCharacter').hidden=!o
  const second=cfg.wardrobe==='second'
- $('sourceHelp').textContent=second?'Your character sheet sets identity. The second sheet supplies the outfit.':
+ $('sourceHelp').textContent=second?(cfg.combined?'@image1 contains both sheets. A sets identity and B supplies clothing.':'@image1 sets identity. @image2 supplies clothing only.'):
   cfg.wardrobe==='new'?'Create a new design fitted to the character on your sheet.':
   cfg.mode==='Illustration only'?'Keep the outfit and redraw the same character in the selected style.':
-  'Keep the character’s identity and signature details while changing the cut, layers and materials.'
- $('help').textContent=o?'For clothing alone, use this prompt as is. To dress a character, choose “Apply this style to a character.”':
-  second?'In your image generator, attach your preferred character sheet first and the outfit sheet second.':
-  'In your image generator, attach your preferred character sheet with the prompt. The layout template is optional.'
+  'Change the cut, layers and materials while keeping signature details.'
+ $('help').textContent=cfg.combined&&$('saveBoard').disabled?'Upload both sheets to build a combined reference, or use the PNG you already downloaded.':
+  cfg.combined?'Download the combined PNG and attach it as the only image with this prompt. The generator should return a new sheet featuring your character in the outfit.':
+  o?'For clothing alone, use this prompt as is. To dress a character, choose “Apply this style to a character.”':
+  second?'Attach the character sheet as @image1 and the outfit sheet as @image2 in your generator.':
+  'Attach the character sheet first as @image1 in your generator. Include the prompt to create a new sheet with the finished outfit.'
  drawGuide(o,cfg.layout)
  $('promptText').value=formatPrompt(cfg)
  $('copy').textContent='Copy prompt'
 }
-for(const id of ['q','group'])$(id).oninput=render
-for(const id of ['sheet','wardrobe','layout','brief','person','mode','slider','extra'])$(id).oninput=update
+for(const id of ['q','group'])$(id).oninput=renderOptions
+for(const id of ['sheet','wardrobe','layout','brief','person','mode','slider','extra','combine'])$(id).oninput=update
 $('onCharacter').onclick=()=>{
  $('sheet').value='character'
  $('wardrobe').value='current'
  update()
  $('person').focus()
 }
-$('addStyle').onclick=e=>{
- e.stopPropagation()
- $('library').open=true
- $('q').value=''
- $('group').value=''
+$('filterStyles').onclick=()=>{toggleFilters($('filters').hidden);renderOptions()}
+$('addStyle').onchange=()=>{
+ const row=catalog.get($('addStyle').value)
+ if(!row)return
+ chosen.add(row)
  render()
- $('grid').scrollTop=0
- $('q').focus()
+ $('picked').scrollTop=$('picked').scrollHeight
 }
 $('randomize').onclick=()=>{
  const count=Math.max(3,chosen.size)
@@ -674,6 +909,7 @@ function validate(cfg){
  const unique=a=>new Set(a).size===a.length
  if(cfg.layout!==undefined&&!['full','turn','pair'].includes(cfg.layout))throw Error('Invalid character layout.')
  if(cfg.wardrobe!==undefined&&!['current','second','new'].includes(cfg.wardrobe))throw Error('Invalid outfit source.')
+ if(cfg.combined!==undefined&&(typeof cfg.combined!=='boolean'||(cfg.combined&&(cfg.sheet!=='character'||cfg.wardrobe!=='second'))))throw Error('Invalid combined reference.')
  if(!['character','outfit'].includes(cfg.sheet)||!modes.includes(cfg.mode)||
     ![cfg.person,cfg.brief,cfg.extra].every(v=>typeof v==='string'&&!/[\r\n]/.test(v))||
     !Number.isInteger(cfg.expression)||Math.abs(cfg.expression)>100||
@@ -689,6 +925,10 @@ function validate(cfg){
 }
 function restore(cfg){
  validate(cfg)
+ characterRef.clear()
+ outfitRef.clear()
+ $('refStatus').textContent=''
+ $('combine').checked=!!cfg.combined
  for(const id of ['sheet','person','brief','mode','extra'])$(id).value=cfg[id]
  $('layout').value=cfg.layout??'full'
  $('wardrobe').value=cfg.wardrobe??(cfg.sheet==='character'?'new':'current')
@@ -701,8 +941,7 @@ function restore(cfg){
  globalFx.strength=fx.strength
  globalFx.locked=fx.locked
  for(const k of Object.keys(fxOptions))stacks[k]=fx[k].map(({name,strength,locked})=>({name,strength,locked}))
- $('q').value=$('group').value=''
- $('library').open=false
+ toggleFilters(false)
  buildFx()
  render()
  $('promptText').scrollTop=0
@@ -787,10 +1026,11 @@ function parsePrompt(text){
  if(!task||(outfit&&task!=='new'))invalidPrompt()
  const layoutId=outfit?'full':Object.keys(characterLayouts).find(k=>before.slice(stop).includes(characterLayouts[k]+' · '))||'full'
  const marker=' Outfit brief · '
- const briefStart=task==='new'?-1:before.indexOf(marker,stop)
+ const briefStart=outfit?-1:before.indexOf(marker,stop)
  const brief=briefStart<0?'':before.slice(briefStart+marker.length,-tasks[task].length).trim()
  const cfg={
   app:'Fashionations',version:1,sheet:outfit?'outfit':'character',wardrobe:outfit?'current':task,layout:layoutId,
+  ...(task==='second'&&before.slice(stop).includes(combinedNotice)?{combined:true}:{}),
   person:!outfit&&subject!=='the attached character'?subject:'',
   brief:outfit?subject:brief,expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
   mode:modes[0],styles:[],extra:'',diffusion:readDiffusion('')
@@ -799,9 +1039,14 @@ function parsePrompt(text){
  const template=formatPrompt(cfg)
  const layout=template.slice(0,template.lastIndexOf('Garment expression only:'))
  const layoutKey=s=>keyText(s).replace(/[–—]/g,'-')
- // Earlier character TXT files predate the attachment reminder.
- const legacy=!outfit&&task==='new'&&layoutKey(layout.replace(referenceRules('new'),''))===layoutKey(before)
- if(!legacy&&layoutKey(layout)!==layoutKey(before))invalidPrompt()
+ // Accept earlier character exports, then regenerate with the current appearance lock.
+ const templates=[layout]
+ if(!outfit&&!cfg.combined){
+  const earlier=layout.replace(characterLock(layoutId==='pair',task,false),'')
+  templates.push(earlier)
+  if(task==='new')templates.push(earlier.replace(referenceRules('new'),''))
+ }
+ if(!templates.some(t=>layoutKey(t)===layoutKey(before)))invalidPrompt()
  const rest=source.slice(stop+exp.index+exp[0].length).trim()
  const rules=modeRules(outfit,task,layoutId==='pair')
  const positions=rules.map(rule=>rest.lastIndexOf(rule))

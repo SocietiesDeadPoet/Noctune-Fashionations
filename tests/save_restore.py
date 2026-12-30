@@ -28,14 +28,92 @@ def check(browser):
     page.goto(app)
     cfg = lambda: page.evaluate('configuration()')
     prompt = lambda: page.input_value('#promptText')
+    lock = 'Lock the character’s appearance to the supplied character sheet.'
+    assert '@image1' in prompt() and '@image2' not in prompt()
+    assert lock in prompt() and 'outfit created by this prompt in every view' in prompt()
+    page.select_option('#sheet','outfit')
+    assert '@image' not in prompt()
+    assert lock not in prompt() and 'Create a new character sheet' not in prompt()
+    page.select_option('#sheet','character')
+    assert lock in prompt()
+    assert page.locator('select#addStyle optgroup option').count() == 304
+    assert not page.is_visible('#filters')
+    page.click('#filterStyles')
+    page.select_option('#group', 'Horror')
+    page.fill('#q', 'Biomechanical Horror')
+    page.select_option('#addStyle', label='Biomechanical Horror')
+    assert page.locator('#picked button').count() == 1
+    page.fill('#q', 'not a valid search 241')
+    assert page.is_disabled('#addStyle')
+    page.click('#filterStyles')
+    page.locator('#picked button').first.click()
+    assert not cfg()['styles']
+    for name in ['Persian miniature', 'Retro 1960s anime', 'Biomechanical Horror', 'Extreme chiaroscuro']:
+        page.select_option('#addStyle', label=name)
+    page.click('#randomize')
+    assert len(set(cfg()['styles'])) == 4
+    page.click('#clear')
+
+    # Use in-memory PNG fixtures from the layout guide, without network access.
+    page.select_option('#sheet','outfit')
+    page.fill('#brief', 'Midnight coat')
+    page.select_option('#addStyle', label='Persian miniature')
+    sheet = download(page, '#downloadTxt')
+    page.click('#templatePanel summary')
+    png = download(page, '#save')
+    page.click('#templatePanel summary')
+    def attach(role, data=png):
+        page.set_input_files('#'+role+'File', dict(name='private.png',mimeType='image/png',buffer=data))
+        if data == png:
+            page.wait_for_selector('#'+role+'Ref img')
+    attach('character')
+    assert page.input_value('#layout') == 'full' and page.input_value('#sheet') == 'character'
+    assert page.input_value('#wardrobe') == 'new' and 'Midnight coat' in prompt()
+    assert 'Persian miniature' in prompt() and 'Create a new character sheet' in prompt()
+    assert page.is_visible('#templatePanel')
+    page.evaluate('''() => {
+      Object.defineProperty(navigator,'clipboard',{configurable:true,value:{write: async items=>{
+        const blob=await items[0].getType('image/png')
+        window.copiedImage=blob.size
+      }}})
+    }''')
+    page.get_by_role('button', name='Copy character image').click()
+    page.wait_for_function('window.copiedImage>0')
+    attach('character', b'bad')
+    page.wait_for_selector('#refStatus.error')
+    assert page.is_visible('#characterRef img')
+    attach('outfit')
+    assert page.input_value('#wardrobe') == 'second' and 'character sheet first and the outfit sheet second' in prompt()
+    assert '@image1' in prompt() and '@image2' in prompt()
+    page.check('#combine')
+    assert '@image1' in prompt() and '@image2' not in prompt()
+    assert 'single combined reference' in prompt()
+    board = download(page, '#saveBoard')
+    assert board.startswith(b'\x89PNG') and int.from_bytes(board[16:20], 'big') == 1680
+    assert int.from_bytes(board[20:24], 'big') == 2*(945+84)
+    saved = download(page, '#downloadJson')
+    assert json.loads(saved)['combined'] and b'private.png' not in saved and b'blob:' not in saved
+    combined = prompt()
+    for width in [320, 375, 801, 1024, 1440]:
+        page.set_viewport_size(dict(width=width,height=800))
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+    page.get_by_role('button', name='Remove outfit sheet').click()
+    assert page.is_disabled('#saveBoard')
+    upload(page, saved)
+    assert prompt() == combined and not page.locator('.reference img').count()
+    upload(page, combined.encode(), 'combined.txt')
+    assert page.is_checked('#combine') and prompt() == combined
+    upload(page, sheet, 'outfit.txt')
+    assert page.input_value('#sheet') == 'outfit'
+    page.reload()
     page.fill('#person', 'Aislynn')
     page.select_option('#sheet', 'outfit')
     page.fill('#brief', 'Velvet Alibi')
     page.fill('#extra', 'Gilded roses / silver vines 🌹')
     page.fill('#slider', '-100')
     page.click('#randomize')
-    page.click('#addStyle')
-    page.locator('#grid button[aria-pressed=false]').first.click()
+    next_id = page.locator('#addStyle optgroup option:enabled').first.get_attribute('value')
+    page.select_option('#addStyle', next_id)
     page.click('#fx summary')
     page.check('#fxOn')
     page.get_by_label('Global intensity strength', exact=True).fill('85')
@@ -111,7 +189,7 @@ def check(browser):
     assert page.input_value('#slider') == '-100'
     assert page.input_value('#mode') == 'Clothing and illustration'
     assert page.locator('#picked button').all_text_contents() == [name+' ×' for name in names]
-    assert sorted(page.locator('#grid [aria-pressed=true] b').all_text_contents()) == sorted(names)
+    assert sorted(page.locator('#addStyle optgroup option:disabled').all_text_contents()) == sorted(names)
     assert page.input_value('#extra') == 'silver trim'
     assert page.is_checked('#fxOn') and page.is_visible('#fxControls')
     for kind, name, strength in [('mode', 'Hybrid', '100'), ('medium', 'Organic growth', '57'),
@@ -123,7 +201,7 @@ def check(browser):
     page.fill('#pasteText', sample)
     page.click('#applyText')
     assert prompt() == sample and page.input_value('#extra') == ''
-    assert page.locator('#grid [aria-pressed=true]').count() == 3
+    assert page.locator('#addStyle optgroup option:disabled').count() == 3
     upload(page, sample.replace('Hybrid 100%', 'Hybrid 101%').encode(), 'bad.txt')
     assert prompt() == sample and 'unchanged' in page.inner_text('#projectStatus')
     character = page.evaluate('''()=>{
@@ -160,6 +238,7 @@ def check(browser):
     page.select_option('#layout', 'pair')
     pair_guide = download(page, '#save')
     assert turn_guide != pair_guide
+    assert 'outfit created by this prompt in AFTER' in prompt()
     assert 'BEFORE' in prompt() and 'in the AFTER panel only' in prompt()
     assert 'same character exactly once per panel' in prompt()
     pair_data = cfg()
@@ -189,6 +268,10 @@ def check(browser):
         const c={...configuration(),wardrobe,layout,mode}
         c.diffusion.enabled=enabled
         const text=formatPrompt(c), parsed=parsePrompt(text)
+        if(!text.includes('Create a new character sheet') || !text.includes('Lock the character’s appearance'))throw Error('Missing character lock')
+        if(!text.includes('@image1') || text.includes('@image2')!==(wardrobe==='second'))throw Error('Incorrect reference order')
+        const old=text.replace(characterLock(layout==='pair',wardrobe,false),'')
+        if(formatPrompt(parsePrompt(old))!==text)throw Error('Legacy character prompt did not upgrade')
         if(parsed.wardrobe!==wardrobe||parsed.layout!==layout||parsed.mode!==mode||
            formatPrompt(parsed)!==text)throw Error('Conversion did not round-trip')
       }
@@ -216,7 +299,7 @@ def check(browser):
     page.set_viewport_size({'width': 360, 'height': 780})
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert not errors, errors
-    print('Save, reload, TXT, JSON, locks, rejected imports, links and mobile layout passed.')
+    print('Dropdown, uploads, PNG, reference tags, appearance lock, save, reload, TXT, JSON, links and mobile layout passed.')
 
 
 if __name__ == '__main__':
