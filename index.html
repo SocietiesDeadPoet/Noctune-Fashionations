@@ -37,7 +37,15 @@ summary small{float:right}
 #styleBar,#filters,#picked{display:flex;gap:6px;margin-bottom:8px}
 #addStyle,#q,#group{flex:1;min-width:0}
 #addStyle{color:#e7c49e}
-#picked{flex-wrap:wrap;max-height:108px;overflow:auto}
+#picked{display:grid;max-height:245px;overflow:auto;gap:4px}
+.mix{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px;font-size:13px}
+.mix label,.slot label{margin:0}
+.mix input[type=number]{width:62px;padding:4px}
+.mix input[type=checkbox],.slot input[type=checkbox]{width:auto}
+.slot{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(58px,1fr) 38px auto;align-items:center;gap:6px;font-size:13px}
+.slot button{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.slot input{min-width:0;margin:0}
+.slot output{text-align:right}
 #picked:empty{display:none}
 #picked button{padding:3px 8px;overflow-wrap:anywhere}
 #fx,#onCharacter{margin-bottom:8px}
@@ -112,11 +120,17 @@ summary small{float:right}
 <div id=styleBar>
  <select id=addStyle aria-label="Add art style"></select>
  <button type=button id=filterStyles aria-expanded=false aria-controls=filters>Filter</button>
- <button type=button id=randomize title="Randomize three styles or keep your larger selection size">⚄ Randomize</button>
+ <button type=button id=randomize title="Replace unlocked styles">⚄ Randomize</button>
 </div>
 <div id=filters hidden>
  <input id=q type=search placeholder="Search styles" aria-label="Search styles, techniques and descriptions">
  <select id=group aria-label="Category"><option value="">All categories</option></select>
+</div>
+<div class=mix>
+ <label>Count <input id=rollCount type=number min=1 value=3></label>
+ <label><input id=keepIntensity type=checkbox checked> Keep intensity</label>
+ <span id=bounds hidden><label style="display:inline">Min <input id=low type=number min=0 max=100 value=60></label>
+ <label style="display:inline">Max <input id=high type=number min=0 max=100 value=100></label>%</span>
 </div>
 <div id=picked aria-live=polite></div>
 <details id=fx><summary>Visual diffusion <small id=fxStatus>Off</small></summary>
@@ -454,24 +468,59 @@ function toggleFilters(show){
  if(show)$('q').focus()
  else $('q').value=$('group').value=''
 }
+const levels=new Map()
+const freshLevel=()=>({strength:100,locked:false})
+$('rollCount').max=rows.length
+function setCount(n){
+ const min=Math.max(1,[...levels.values()].filter(l=>l.locked).length)
+ $('rollCount').min=min
+ $('rollCount').value=Math.min(rows.length,Math.max(min,Math.round(n)||3))
+}
+$('rollCount').onchange=e=>setCount(+e.target.value)
+$('keepIntensity').onchange=()=>{$('bounds').hidden=$('keepIntensity').checked}
+function bounds(){
+ const clamp=id=>Math.max(0,Math.min(100,Math.round(+$(id).value)))
+ const a=clamp('low'),b=clamp('high')
+ $('low').value=Math.min(a,b)
+ $('high').value=Math.max(a,b)
+}
+$('low').onchange=$('high').onchange=bounds
 function render(){
  renderOptions()
  $('picked').replaceChildren()
  for(const r of chosen){
+  const slot=document.createElement('div')
+  slot.className='slot'
+  const l=levels.get(r)
   const chip=document.createElement('button')
   chip.textContent=r.name+' ×'
   chip.title=r.group+' · '+r.description
   chip.setAttribute('aria-label','Remove '+r.name+' ('+r.group+')')
   chip.onclick=()=>{
-   const target=chip.nextElementSibling||chip.previousElementSibling||$('addStyle')
+   const target=(slot.nextElementSibling||slot.previousElementSibling)?.querySelector('button')||$('addStyle')
    chosen.delete(r)
-   chip.remove()
+   levels.delete(r)
+   setCount(chosen.size)
+   slot.remove()
    renderOptions()
    update()
    if(target.disabled)$('filterStyles').focus()
    else target.focus()
   }
-  $('picked').append(chip)
+  const slider=document.createElement('input'),out=document.createElement('output')
+  slider.type='range'
+  slider.setAttribute('aria-label',r.name+' intensity')
+  slider.value=l.strength
+  out.value=l.strength+'%'
+  slider.oninput=()=>{l.strength=+slider.value;out.value=l.strength+'%';update()}
+  const label=document.createElement('label'),lock=document.createElement('input')
+  lock.type='checkbox'
+  lock.checked=l.locked
+  lock.setAttribute('aria-label','Lock style '+r.name)
+  lock.onchange=()=>{l.locked=lock.checked;setCount(+$('rollCount').value);update()}
+  label.append(lock,' Lock')
+  slot.append(chip,slider,out,label)
+  $('picked').append(slot)
  }
  update()
 }
@@ -753,6 +802,8 @@ function configuration(){
  return {
   app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
   ...($('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
+  styleLevels:[...chosen].map(r=>({...levels.get(r)})),
+  roll:{count:+$('rollCount').value,keep:$('keepIntensity').checked,low:+$('low').value,high:+$('high').value},
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
   diffusion:{enabled:$('fxOn').checked,...globalFx,...stacks}
  }
@@ -826,7 +877,7 @@ function formatPrompt(cfg){
  const source=o?'new':cfg.wardrobe??'new'
  const layout=o?'full':cfg.layout??'full',pair=layout==='pair'
  const direction=!o&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
- const styles=cfg.styles.map(id=>styleText(catalog.get(id))).concat(cfg.extra.trim()).filter(Boolean)
+ const styles=cfg.styles.flatMap((id,i)=>{const n=cfg.styleLevels?.[i]?.strength??100;return n?['['+n+'%] '+styleText(catalog.get(id))]:[]}).concat(cfg.extra.trim()).filter(Boolean)
  const subject=o?`Create an outfit-only sheet. ${cfg.brief.trim()}
 Show only garments and accessories in natural three-dimensional drape with hollow openings and invisible supports. No wearer, visible mannequin, body parts, portraits, or figures anywhere, even in the detail studies. This rule overrides all influences.`:
  `Create a character fashion sheet for ${cfg.person.trim()||'the attached character'}.
@@ -837,7 +888,7 @@ ${referenceRules(source,cfg.combined)}`
 
 ${layoutText(o,layout)}
 
-${direction}${tasks[source]} Garment expression only: ${exp}. Blend influences intuitively.
+${direction}${tasks[source]} Garment expression only: ${exp}. Apply each influence independently at its stated intensity without normalization.
 ${styles.length?cfg.mode+' — '+styles.join(' / '):''}
 ${modeRules(o,source,pair)[modes.indexOf(cfg.mode)]}${diffusionPrompt(cfg.diffusion,pair)}`
 }
@@ -880,21 +931,36 @@ $('filterStyles').onclick=()=>{toggleFilters($('filters').hidden);renderOptions(
 $('addStyle').onchange=()=>{
  const row=catalog.get($('addStyle').value)
  if(!row)return
+ levels.set(row,freshLevel())
  chosen.add(row)
+ setCount(chosen.size)
  render()
  $('picked').scrollTop=$('picked').scrollHeight
 }
 $('randomize').onclick=()=>{
- const count=Math.max(3,chosen.size)
- const pool=rows.slice()
- chosen.clear()
- while(chosen.size<count && pool.length){
-  const index=Math.floor(Math.random()*pool.length)
-  chosen.add(pool.splice(index,1)[0])
+ setCount(+$('rollCount').value)
+ bounds()
+ const count=+$('rollCount').value,low=+$('low').value,high=+$('high').value
+ const old=[...chosen],locked=old.filter(r=>levels.get(r).locked)
+ const pool=rows.filter(r=>!chosen.has(r))
+ const fallback=old.filter(r=>!levels.get(r).locked)
+ const draw=list=>list.splice(Math.floor(Math.random()*list.length),1)[0]
+ let remaining=count-locked.length
+ const next=new Map()
+ for(let i=0;i<old.length||remaining>0;i++){
+  const r=old[i],l=levels.get(r)||freshLevel()
+  if(l.locked){next.set(r,l);continue}
+  if(!remaining)continue
+  remaining--
+  const strength=$('keepIntensity').checked?l.strength:low+Math.floor(Math.random()*(high-low+1))
+  next.set(draw(pool.length?pool:fallback),{strength,locked:false})
  }
+ chosen.clear()
+ levels.clear()
+ for(const [r,l] of next){chosen.add(r);levels.set(r,l)}
  render()
 }
-$('clear').onclick=()=>{chosen.clear();$('extra').value='';render()}
+$('clear').onclick=()=>{chosen.clear();levels.clear();setCount(3);$('extra').value='';render()}
 $('copy').onclick=async()=>{try{await navigator.clipboard.writeText($('promptText').value);$('copy').textContent='Copied'}catch{$('promptText').select();$('copy').textContent=document.execCommand('copy')?'Copied':'Selection ready to copy'}}
 
 // All import paths validate the entire setup before changing any controls.
@@ -915,6 +981,9 @@ function validate(cfg){
     !Number.isInteger(cfg.expression)||Math.abs(cfg.expression)>100||
     !Array.isArray(cfg.styles)||cfg.styles.length>rows.length||!unique(cfg.styles)||
     !cfg.styles.every(id=>catalog.has(id)))throw Error('Invalid sheet settings or unrecognized style.')
+ if(cfg.styleLevels!==undefined&&(!Array.isArray(cfg.styleLevels)||cfg.styleLevels.length!==cfg.styles.length||!cfg.styleLevels.every(validLevel)))throw Error('Invalid style intensities.')
+ const roll=cfg.roll
+ if(roll!==undefined&&(!roll||typeof roll.keep!=='boolean'||![roll.count,roll.low,roll.high].every(Number.isInteger)||roll.count<1||roll.count>rows.length||roll.low<0||roll.high>100||roll.low>roll.high))throw Error('Invalid style randomizer.')
  if(!validLevel(fx)||typeof fx.enabled!=='boolean')throw Error('Invalid diffusion settings.')
  for(const [k,options] of Object.entries(fxOptions)){
   const layers=fx[k]
@@ -934,7 +1003,16 @@ function restore(cfg){
  $('wardrobe').value=cfg.wardrobe??(cfg.sheet==='character'?'new':'current')
  $('slider').value=cfg.expression
  chosen.clear()
- for(const id of cfg.styles)chosen.add(catalog.get(id))
+ levels.clear()
+ cfg.styles.forEach((id,i)=>{
+  const r=catalog.get(id)
+  chosen.add(r)
+  levels.set(r,{...(cfg.styleLevels?.[i]??freshLevel())})
+ })
+ setCount(cfg.roll?.count??(cfg.styles.length||3))
+ $('keepIntensity').checked=$('bounds').hidden=cfg.roll?.keep??true
+ $('low').value=cfg.roll?.low??60
+ $('high').value=cfg.roll?.high??100
  const fx=cfg.diffusion
  $('fxOn').checked=fx.enabled
  $('fx').open=fx.enabled
@@ -973,10 +1051,15 @@ function readStyles(text,cfg){
  const header=text.match(/^(Clothing and illustration|Clothing only|Illustration only)\s*[-–—:]\s*/i)
  if(!header||keyText(header[1])!==keyText(cfg.mode))invalidPrompt()
  const parts=text.slice(header[0].length).split(' / ')
+ cfg.styleLevels=[]
  const remaining=[],selected=new Set()
  for(const part of parts){
-  const id=importedStyle(part)
-  if(id&&!selected.has(id))selected.add(id)
+  const prefix=part.match(/^\[(\d{1,3})%\]\s*/)
+  const id=importedStyle(part.slice(prefix?.[0].length||0))
+  if(id&&!selected.has(id)){
+   selected.add(id)
+   cfg.styleLevels.push({strength:Number(prefix?.[1]??100),locked:false})
+  }
   else remaining.push(part)
  }
  cfg.styles=[...selected]
@@ -1019,7 +1102,7 @@ function parsePrompt(text){
  const stop=source.indexOf(boundary,lead.length)
  if(!source.startsWith(lead)||stop<0)invalidPrompt()
  const subject=source.slice(lead.length,stop).trim()
- const exp=/Garment expression only: (Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. Blend influences intuitively\./i.exec(source.slice(stop))
+ const exp=/Garment expression only: (Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. (?:Blend influences intuitively|Apply each influence independently at its stated intensity without normalization)\./i.exec(source.slice(stop))
  if(!exp)invalidPrompt()
  const before=source.slice(0,stop+exp.index).trimEnd()
  const task=Object.keys(tasks).find(key=>before.endsWith(tasks[key]))
