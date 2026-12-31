@@ -98,17 +98,22 @@ summary small{float:right}
 .domainGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:5px;padding:8px}
 .domainGrid input{width:auto}
 .domainGrid label{font-size:13px;margin:0}
-#eraPanel{margin-bottom:8px}
-#eraPanel summary{color:#e7c49e}
-#eraPanel summary small{float:none;margin-left:8px}
-#eraPanel .actions{margin:8px 0}
+#eraPanel,#noirPanel{margin-bottom:8px}
+#eraPanel summary,#noirPanel summary{color:#e7c49e}
+#eraPanel summary small,#noirPanel summary small{float:none;margin-left:8px}
+#eraPanel .actions,#noirPanel .actions{margin:8px 0}
 #eraPanel select{flex:1;width:0}
-#eraPanel button{padding:5px 8px}
+#noirPanel .actions label{margin:0}
+#noirOn{width:auto}
+#noirPanel select{width:100%}
+#noirPanel .actions:has(button[hidden]):has(small:empty){display:none}
+#noirBody>small{display:block;margin:0 0 10px}
+#eraPanel button,#noirPanel button{padding:5px 8px}
 #eraPanel .gene[hidden]{display:none}
 #eraPanel .gene label{margin:0}
 @media(max-width:400px){
  #eraPanel select{flex-basis:100%}
- #eraPanel summary small{display:block;margin:0}
+ #eraPanel summary small,#noirPanel summary small{display:block;margin:0}
 }
 </style>
 <small>N O C T U N E　 /　 COSTUME STUDIO</small><h1>Fashionations</h1>
@@ -160,6 +165,26 @@ summary small{float:right}
  <div class=gene id=eraLevel hidden><label for=eraStrength>Era intensity</label><input type=range id=eraStrength value=100><output id=eraAmount>100%</output></div>
  <div class=gene><label for=mechStrength>Mech intensity</label><input type=range id=mechStrength value=0><output id=mechAmount>0%</output></div>
  <small>Use mech alone or with any period. Move from small mechanical details to a full powered suit. Zero turns it off.</small>
+</details>
+<details id=noirPanel>
+ <summary>Noir <small id=noirStatus>Off</small></summary>
+ <div class=actions>
+  <label><input type=checkbox id=noirOn> Enable noir</label>
+  <button type=button id=resetNoir>Reset noir</button>
+ </div>
+ <div id=noirBody hidden>
+  <label class=field>Wardrobe translation<select id=noir_coverage></select></label>
+  <label class=field>Wardrobe style<select id=noir_wardrobeStyle></select></label>
+  <label class=field>Noir lighting<select id=noir_noirLight></select></label>
+  <label class=field>Color mode<select id=noir_color></select></label>
+  <label class=field id=noirHueField>Selective hue<select id=noir_hue></select></label>
+  <div class=actions>
+   <button type=button id=rerollNoir hidden>⚄ Reroll random picks</button>
+   <small id=noirPicks aria-live=polite></small>
+  </div>
+  <small>Partial updates selected pieces. Full rebuilds the entire silhouette in 1920–1933 fashion. Noir can restyle a supplied outfit even when other influences target illustration only.</small>
+  <small><strong>Sheet instructions</strong> · If the sheet says not to change the clothing, Noir wardrobe won’t change it. A lock on one item protects only that item. A picture or description alone doesn’t lock clothing.</small>
+ </div>
 </details>
 <button type=button id=onCharacter hidden>Apply this style to a character</button>
 <label class=field><span id=modeLabel>Apply styles to</span> <select id=mode><option value="Clothing and illustration">Clothing and illustration</option><option>Clothing only</option><option>Illustration only</option></select></label>
@@ -648,19 +673,19 @@ function creationMode(cfg){
 function genesisSubject(cfg){
  const auto=cfg.creator==='auto',second=cfg.wardrobe==='second',s=cfg.species||freshSpecies()
  const lock=auto?'Auto. If a character sheet is supplied, activate Reference Lock and use it as @image1. Lock the character’s appearance to the supplied character sheet. Preserve age, face, hair, physique, proportions, species, markings, mask, prosthetics and documented traits exactly. Ignore conflicting identity targets and species settings. Never reveal a concealed face. Otherwise activate Character Genesis without requesting a character reference.':'Character Genesis. Invent an original character even if an unrelated character appears in an attachment.'
- const outfit=second?(auto?' If both exist, attach the character sheet first and the outfit sheet second. Use @image2 for clothing. Without a character, use the outfit sheet alone as @image1.':' Use the outfit sheet as @image1.')+' Ignore its wearer. Preserve the garment design and adapt the fit to the established anatomy.':''
+ const outfit=second?(auto?' If both exist, attach the character sheet first and the outfit sheet second. Use @image2 for clothing. Without a character, use the outfit sheet alone as @image1.':' Use the outfit sheet as @image1.')+(cfg.noir?.enabled?' Ignore its wearer. Translate the supplied outfit into noir tailoring fitted to the established anatomy.':' Ignore its wearer. Preserve the garment design and adapt the fit to the established anatomy.'):''
  return 'Create a character fashion sheet for '+(cfg.person.trim()||'the character')+'.\nHighest priority in every view: '+lock+' A blank layout guide defines composition only. Neither it nor an outfit sheet counts as a character reference.'+outfit+
   '\nCharacter Genesis only · Establish one identity before drawing. '+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' Define age, gender presentation, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories, motifs and applicable transformation states.\n'+
   speciesLine(s)+' Apply each percentage independently without normalization. Zero disables that contribution.'+
   (s.mode==='Hybrid'&&!s.weights.some(Boolean)?' All weights are zero. Choose a species automatically.':'')+
   ' Integrate skeletal structure, movement, sensory organs and surface traits into one viable body. Tailor clothing around its anatomy. Respect cultural traditions and distinguish invented biology from documented mythology.\nCreate a new character sheet using the layout below. Keep the established identity fixed across panels and subsequent outfit changes.'
 }
-function genesisRules(source,pair,auto){
- const wardrobe=source==='second'?'Preserve the supplied outfit and adapt its fit.':source==='current'&&auto?'Restyle the reference clothing when present. Otherwise design an original outfit.':'Design an original outfit.'
+function genesisRules(source,pair,auto,noir=false){
+ const wardrobe=source==='second'?(noir?'Use the supplied outfit as the starting design for noir translation.':'Preserve the supplied outfit and adapt its fit.'):source==='current'&&auto?'Restyle the reference clothing when present. Otherwise design an original outfit.':'Design an original outfit.'
  const scope=auto?' For a supplied character, limit styles to clothing and rendering within the selected targets.':''
  const consistency=pair?' Keep identity fixed. Change the outfit only in AFTER.':' Keep seams, materials, colors and accessories consistent across views.'
  return [domains.join(', '),'Clothing and accessories','Illustration and rendering'].map((name,i)=>{
-  const instruction=i===2&&auto&&source==='current'?'Keep any existing outfit intact. Otherwise design it independently.':wardrobe
+  const instruction=!noir&&i===2&&auto&&source==='current'?'Keep any existing outfit intact. Otherwise design it independently.':wardrobe
   return instruction+' Default style targets · '+name+'. Explicit targets replace the default for that style.'+scope+consistency
  })
 }
@@ -1075,7 +1100,7 @@ function eraPrompt(cfg){
   lines.push('Mech · '+e.mech+'%. Integrate '+mechanical+'.'+(label?' Reimagine the mechanics through the chosen era’s materials and craftsmanship.':''))
  }
  const pair=cfg.sheet==='character'&&cfg.layout==='pair'
- const preserve=cfg.sheet==='character'&&(cfg.wardrobe==='second'||(cfg.wardrobe==='current'&&cfg.mode==='Illustration only'&&creationMode(cfg)!=='genesis'))
+ const preserve=!cfg.noir?.enabled&&cfg.sheet==='character'&&(cfg.wardrobe==='second'||(cfg.wardrobe==='current'&&cfg.mode==='Illustration only'&&creationMode(cfg)!=='genesis'))
  lines.push('Apply these independent cues to clothing and accessories only'+(pair?' in AFTER':'')+'. Preserve the layout and all identity constraints.'+
   (preserve?' For a fixed outfit, convey compatible cues through the illustration without altering its construction.':''))
  return '\n'+lines.join('\n')
@@ -1098,11 +1123,127 @@ function readEra(text,cfg){
  return text.slice(block.length).trim()
 }
 
+// Noir choices persist across edits, randomizing other styles and prompt imports.
+const noirCues={
+ "noirLight": {
+  "Hard side light": "raking side light divides forms into graphic light and shadow",
+  "Backlit silhouette": "bright contours separate dark forms while keeping identity legible",
+  "Overhead pool": "a confined pool of hard top light falls off rapidly",
+  "Low angle light": "low directional light throws ascending shadows",
+  "Broken light": "irregular interruptions fragment a hard beam",
+  "Cross lighting": "opposing hard lights carve distinct planes",
+  "Reflected light": "a hard reflected beam reveals selected contours"
+ },
+ "wardrobeStyle": {
+  "Streetwear of the era": "practical everyday cuts and durable layers",
+  "Evening formal": "formal evening cuts with restrained detailing",
+  "Working clothes": "functional seams, utilitarian cuts and sturdy fastenings",
+  "Jazz club": "expressive period tailoring and rhythmic trim",
+  "High society": "refined cuts and carefully finished details",
+  "Travel wear": "practical travel tailoring with layered construction",
+  "Sporting attire": "period leisure cuts with room for movement"
+ }
+}
+const noirOptions={
+ coverage:['Partial','Full'],
+ wardrobeStyle:['Automatic','Random',...Object.keys(noirCues.wardrobeStyle)],
+ noirLight:['Automatic','Random',...Object.keys(noirCues.noirLight)],
+ color:['Selective hue retention','Strict monochrome'],
+ hue:['Reference / concept derived','Red','Orange','Yellow','Green','Cyan','Blue','Violet','Magenta']
+}
+const noirSelect=k=>$('noir_'+k)
+const noirRolls={}
+const freshNoir=()=>({enabled:false,...Object.fromEntries(Object.entries(noirOptions).map(([k,list])=>[k,list[0]])),rolls:{}})
+function validNoir(n){
+ return n&&typeof n.enabled==='boolean'&&n.rolls&&typeof n.rolls==='object'&&!Array.isArray(n.rolls)&&
+  Object.entries(noirOptions).every(([k,list])=>list.includes(n[k]))&&
+  Object.keys(noirCues).every(k=>n[k]!=='Random'||Object.hasOwn(noirCues[k],n.rolls[k]))&&
+  Object.entries(n.rolls).every(([k,value])=>Object.hasOwn(noirCues,k)&&typeof value==='string'&&Object.hasOwn(noirCues[k],value))
+}
+function rollNoir(k){
+ const pool=Object.keys(noirCues[k]).filter(name=>name!==noirRolls[k])
+ noirRolls[k]=pool[Math.floor(Math.random()*pool.length)]
+}
+for(const [k,list] of Object.entries(noirOptions)){
+ const select=noirSelect(k)
+ for(const name of list)select.append(new Option(name,name))
+ if(noirCues[k])select.oninput=()=>{
+  if(select.value==='Random')rollNoir(k)
+  else delete noirRolls[k]
+ }
+}
+function noirSettings(){
+ const n=freshNoir()
+ n.enabled=$('noirOn').checked
+ for(const k of Object.keys(noirOptions))n[k]=noirSelect(k).value
+ n.rolls={...noirRolls}
+ return n
+}
+function loadNoir(n){
+ $('noirOn').checked=n.enabled
+ for(const k of Object.keys(noirOptions))noirSelect(k).value=n[k]
+ for(const k of Object.keys(noirCues))delete noirRolls[k]
+ Object.assign(noirRolls,n.rolls)
+}
+function showNoir(n){
+ $('noirBody').hidden=!n.enabled
+ $('noirStatus').textContent=n.enabled?n.coverage+' · '+(n.color==='Strict monochrome'?'Monochrome':n.hue===noirOptions.hue[0]?'Selective hue':n.hue):'Off'
+ $('noirHueField').hidden=n.color==='Strict monochrome'
+ const picks=Object.keys(noirCues).filter(k=>n[k]==='Random')
+ $('rerollNoir').hidden=!picks.length
+ $('noirPicks').textContent=picks.map(k=>n.rolls[k]).join(' · ')
+}
+$('noirPanel').oninput=update
+$('rerollNoir').onclick=()=>{
+ for(const k of Object.keys(noirCues))if(noirSelect(k).value==='Random')rollNoir(k)
+ update()
+}
+$('resetNoir').onclick=()=>{loadNoir(freshNoir());update()}
+function noirPrompt(cfg){
+ const n=cfg.noir
+ if(!n?.enabled)return ''
+ const pair=cfg.sheet==='character'&&cfg.layout==='pair'
+ const lines=['Noir · '+n.coverage+' wardrobe. '+(n.coverage==='Full'?
+  'Override all clothing from any era. Rebuild the entire outfit in 1920–1933 noir fashion, including the silhouette, cuts, layers, fabrics, closures, headwear, accessories and footwear.':
+  'Adapt selected pieces to 1920–1933 noir fashion. Keep the rest of the design and its overall silhouette.')+
+  ' An explicit instruction on a reference sheet to keep a garment or the whole outfit unchanged overrides all clothing changes for those items. Showing or describing clothes alone does not lock them. Carry forward signature motifs and function. Preserve identity, anatomy, equipment and fit.']
+ for(const [k,label] of [['wardrobeStyle','Tailoring'],['noirLight','Lighting']]){
+  if(n[k]==='Automatic')continue
+  const name=n[k]==='Random'?n.rolls[k]:n[k]
+  lines.push(label+' · '+name+(n[k]==='Random'?' (randomized)':'')+'. '+noirCues[k][name]+'.')
+ }
+ lines.push(n.color==='Strict monochrome'?'Palette · Strict monochrome. Use only black, white and neutral grays.':
+  'Palette · Selective hue retention. Hue · '+n.hue+'. Keep one hue on all naturally matching surfaces and render everything else achromatically. No overall tint.')
+ lines.push('Use high-contrast noir lighting with crisp shadows. Keep garment details, labels and the sheet background clear.'+
+  (pair?' Match lighting across both panels. Apply wardrobe and palette changes only in AFTER.':'')+
+  (eraLabel(cfg.era||freshEra())?' Use noir cuts for translated pieces and express the chosen era through compatible materials and details.':''))
+ return '\n'+lines.join('\n')
+}
+function readNoir(text,cfg){
+ if(!text.startsWith('Noir · '))return text
+ const n=freshNoir()
+ n.enabled=true
+ n.coverage=text.match(/^Noir · (Partial|Full) wardrobe\./)?.[1]
+ n.color=text.match(/ Palette · ([^.]+)\./)?.[1]
+ if(n.color==='Selective hue retention')n.hue=text.match(/ Hue · ([^.]+)\./)?.[1]
+ for(const [k,pattern] of [['wardrobeStyle',/ Tailoring · ([^.]+?)( \(randomized\))?\./],['noirLight',/ Lighting · ([^.]+?)( \(randomized\))?\./]]){
+  const match=text.match(pattern)
+  if(!match)continue
+  n[k]=match[2]?'Random':match[1]
+  if(match[2])n.rolls[k]=match[1]
+ }
+ if(!validNoir(n))invalidPrompt()
+ cfg.noir=n
+ const block=noirPrompt(cfg).trim().replace(/\s+/g,' ')
+ if(!text.startsWith(block))invalidPrompt()
+ return text.slice(block.length).trim()
+}
+
 function configuration(){
  return {
   app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
   ...($('creator').value!=='genesis'&&$('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
-  era:eraSettings(),creator:$('creator').value,species:structuredClone(species),
+  era:eraSettings(),noir:noirSettings(),creator:$('creator').value,species:structuredClone(species),
   styleLevels:[...chosen].map(r=>({...levels.get(r)})),
   roll:{count:+$('rollCount').value,keep:$('keepIntensity').checked,low:+$('low').value,high:+$('high').value},
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
@@ -1142,21 +1283,23 @@ function characterLock(pair,source,combined){
  const outfit=pair?'Show the original outfit in BEFORE and the outfit created by this prompt in AFTER.':'Dress that same character in the outfit created by this prompt in every view.'
  return target+' Lock the character’s appearance to the supplied character sheet. Create a new character sheet using the layout below. '+outfit+' Never redesign the character or substitute a different wearer.'
 }
-function referenceRules(source,combined=false){
+function referenceRules(source,combined=false,noir=false){
  const anchors=' Preserve the character’s species, markings, distinguishing features and any signature mask or prosthetics exactly as shown. Keep the same masked or unmasked state in every view. Never invent a concealed face.'
  if(source==='second')return (combined?combinedNotice:secondNotice+' The first sheet alone defines the character.')+anchors+' Use the second only for garments, accessories, colors, materials and construction. Ignore any wearer, pose, body shape or identity on that sheet. Replace the original clothing with this outfit, tailoring it around the character’s features without blending identities.'
+ if(source==='current'&&noir)return referenceNotice+anchors+' Translate signature motifs into the new design. Treat original garments as design references only.'
  if(source==='current')return referenceNotice+anchors+' Use the original clothing as the starting point. Carry recognizable motifs and identity-defining accessories into the converted design.'
  return referenceNotice+anchors
 }
-function modeRules(o,source,pair){
+function modeRules(o,source,pair,noir=false){
  const rules=['Use the influences for garment design and illustration technique.',o?'Use influences only for clothing. Render clean technical illustrations.':'Use influences only for clothing. Keep the original illustration technique.','Use influences only for rendering, lighting and mark-making. Design the wardrobe independently.']
  if(!o&&source!=='new'){
   const convert=source==='current'?
    'Convert the existing clothing into the selected style. Rework the silhouette, cut, layers, materials, closures and ornament together. Keep signature details recognizable even when the clothing changes dramatically.':
+   noir?'Translate the supplied outfit into noir fashion and fit the result to the original body.':
    'Follow the second sheet’s garment design, silhouette and detailing. Adapt the fit to the original body. Keep the selected influences consistent with that outfit.'
   rules[0]=convert+' Apply the selected illustration style while preserving the original facial structure, proportions and identifying features.'
   rules[1]=convert+' Apply the influences only to clothing. Keep the original illustration technique.'
-  rules[2]='Keep the referenced garments, colors, materials and construction intact. Convert only the illustration style through line, shading, lighting and mark-making. Preserve the same face and anatomy.'
+  rules[2]=noir?'Apply the selected art styles only to illustration. Apply noir separately to the wardrobe, lighting and palette. Preserve the same face and anatomy.':'Keep the referenced garments, colors, materials and construction intact. Convert only the illustration style through line, shading, lighting and mark-making. Preserve the same face and anatomy.'
  }
  const consistency=pair?' Apply these changes only to AFTER. Keep BEFORE faithful to the original character sheet.':' Keep all seams, accessories, materials and colors consistent across views.'
  return rules.map(rule=>rule+consistency)
@@ -1180,7 +1323,8 @@ function formatPrompt(cfg){
  const layout=o?'full':cfg.layout??'full',pair=layout==='pair'
  const creation=creationMode(cfg),creating=creation!=='lock'
  const task=creating?genesisTasks[source]:tasks[source]
- const rules=creating?genesisRules(source,pair,creation==='auto'):modeRules(o,source,pair)
+ const noir=cfg.noir?.enabled
+ const rules=creating?genesisRules(source,pair,creation==='auto',noir):modeRules(o,source,pair,noir)
  let layoutPrompt=layoutText(o,layout)
  if(creating)layoutPrompt=layoutPrompt.replace('from the reference,','of the established character,').replace('reproduce the original character sheet outfit unchanged','show the starting outfit, using a simple base outfit when no original is available')
  const direction=!o&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
@@ -1194,14 +1338,14 @@ Show only garments and accessories in natural three-dimensional drape with hollo
  `Create a character fashion sheet for ${cfg.person.trim()||'the attached character'}.
 Highest priority in every view: preserve the reference face, age, complexion, hair, facial hair, build, height, anatomy, proportions and distinctive features exactly. Ignore conflicting style cues. Fit the clothes to the original body. Keep the character faithful to the reference. Use only documented traits and transformations.
 ${characterLock(pair,source,cfg.combined)}
-${referenceRules(source,cfg.combined)}`
+${referenceRules(source,cfg.combined,noir)}`
  return `${subject}
 
 ${layoutPrompt}
 
 ${direction}${task} Garment expression only: ${exp}. Apply each influence independently at its stated intensity without normalization.
 ${styles.length?(creating&&cfg.mode===modes[0]?'All character domains':cfg.mode)+' — '+styles.join(' / '):''}
-${rules[modes.indexOf(cfg.mode)]}${styles.length?'\n'+diversity:''}${eraPrompt(cfg)}${diffusionPrompt(cfg.diffusion,pair)}`
+${rules[modes.indexOf(cfg.mode)]}${styles.length?'\n'+diversity:''}${eraPrompt(cfg)}${noirPrompt(cfg)}${diffusionPrompt(cfg.diffusion,pair)}`
 }
 function update(){
  const genesis=$('creator').value==='genesis',outfit=$('sheet').value==='outfit'
@@ -1222,6 +1366,7 @@ function update(){
  if(genesis&&!outfit&&$('wardrobe').value==='current')$('wardrobe').value='new'
  const cfg=configuration(),o=cfg.sheet==='outfit'
  showEra(cfg.era)
+ showNoir(cfg.noir)
  const fx=cfg.diffusion,amount=diffusionAmount(fx)
  $('fxBody').hidden=!fx.enabled
  $('fxStatus').textContent=amount?amount+'%':fx.enabled?'Muted':'Off'
@@ -1251,6 +1396,7 @@ function update(){
   $('help').textContent=(second?(auto?'Attach the outfit alone or put the character first and the outfit second. ':'Attach only the outfit sheet. '):'')+
    'A layout guide is optional. Save the generated character sheet and attach it in Reference Lock for future outfit changes.'
  }
+ if(!o&&cfg.noir.enabled&&cfg.wardrobe==='current')$('sourceHelp').textContent='Noir restyles the original outfit when supplied. Art style targets stay independent.'
  $('promptText').value=formatPrompt(cfg)
  $('copy').textContent='Copy prompt'
 }
@@ -1319,6 +1465,7 @@ function validate(cfg){
     !cfg.styles.every(id=>catalog.has(id)))throw Error('Invalid sheet settings or unrecognized style.')
  if(cfg.creator!==undefined&&!['auto','lock','genesis'].includes(cfg.creator))throw Error('Invalid character mode.')
  if(cfg.creator==='genesis'&&cfg.combined)throw Error('Genesis needs a separate outfit reference.')
+ if(cfg.noir!==undefined&&!validNoir(cfg.noir))throw Error('Invalid noir settings.')
  if(cfg.era!==undefined&&!validEra(cfg.era))throw Error('Invalid era or mech settings.')
  if(cfg.species!==undefined&&!validSpecies(cfg.species))throw Error('Invalid species settings.')
  const validTargets=t=>t===undefined||(Array.isArray(t)&&t.length>0&&unique(t)&&t.every(i=>Number.isInteger(i)&&i>=0&&i<domains.length))
@@ -1340,6 +1487,8 @@ function restore(cfg){
  $('refStatus').textContent=''
  $('creator').value=cfg.creator??(cfg.sheet==='outfit'?'auto':'lock')
  loadEra(cfg.era??freshEra())
+ loadNoir(cfg.noir??freshNoir())
+ $('noirPanel').open=!!cfg.noir?.enabled
  species=structuredClone(cfg.species??freshSpecies())
  buildSpecies()
  $('combine').checked=!!cfg.combined
@@ -1473,6 +1622,9 @@ function parsePrompt(text){
   mode:modes[0],styles:[],extra:'',diffusion:readDiffusion('')
  }
  // Reject incomplete or unrelated templates before changing the live form.
+ // The explicit noir module authorizes clothing changes even for a supplied outfit.
+ const noir=/ Noir · (Partial|Full) wardrobe\. /.test(source.slice(stop+exp.index+exp[0].length))
+ if(noir)cfg.noir={...freshNoir(),enabled:true}
  const template=formatPrompt(cfg)
  const layout=template.slice(0,template.lastIndexOf('Garment expression only:'))
  const layoutKey=s=>keyText(s).replace(/[–—]/g,'-')
@@ -1485,7 +1637,7 @@ function parsePrompt(text){
  }
  if(!templates.some(t=>layoutKey(t)===layoutKey(before)))invalidPrompt()
  const rest=source.slice(stop+exp.index+exp[0].length).trim()
- const rules=creating?genesisRules(task,layoutId==='pair',creator==='auto'):modeRules(outfit,task,layoutId==='pair')
+ const rules=creating?genesisRules(task,layoutId==='pair',creator==='auto',noir):modeRules(outfit,task,layoutId==='pair',noir)
  const positions=rules.map(rule=>rest.lastIndexOf(rule))
  const at=Math.max(...positions)
  if(at<0)invalidPrompt()
@@ -1493,7 +1645,9 @@ function parsePrompt(text){
  cfg.mode=modes[idx]
  readStyles(rest.slice(0,at).trim(),cfg)
  const tail=rest.slice(at+rules[idx].length).trim().replace(diversity,'').trim().replace(/\s+/g,' ')
- cfg.diffusion=readDiffusion(readEra(tail,cfg),layoutId==='pair')
+ const afterEra=readEra(tail,cfg)
+ if(noir!==afterEra.startsWith('Noir · '))invalidPrompt()
+ cfg.diffusion=readDiffusion(readNoir(afterEra,cfg),layoutId==='pair')
  validate(cfg)
  return cfg
 }
@@ -1575,6 +1729,7 @@ function importText(text){
   $('pasteText').value=''
   const count=cfg.styles.length
   const summary=[$('sheet').selectedOptions[0].text,count+(count===1?' style':' styles'),$('mode').selectedOptions[0].text,expressionText(cfg.expression),'Diffusion '+$('fxStatus').textContent]
+  if(cfg.noir?.enabled)summary.push('Noir '+cfg.noir.coverage)
   if(cfg.sheet==='character')summary.splice(1,0,$('creator').selectedOptions[0].text,$('wardrobe').selectedOptions[0].text,$('layout').selectedOptions[0].text)
   const note=json?'':(cfg.extra?' Other wording is in Additional influences.':'')+
    (keyText(text)!==keyText($('promptText').value)?' Review the updated prompt before copying.':'')
