@@ -330,7 +330,70 @@ def check(browser):
     assert page.input_value('#wardrobe') == 'new'
     assert '@image' not in prompt() and 'the attached character' not in prompt()
     page.click('#species summary')
+    free = cfg()['species']['traits']
+    page.select_option('#speciesMode','Manual')
+    assert page.is_checked('#strictSpecies')
+    assert cfg()['species']['traits'] == [100,0,0,0,0,0]
+    assert page.locator('#speciesValues input[type=range]:disabled').count() == 6
+    assert 'ordinary human anatomy only' in prompt()
+    assert 'Adult proportions' not in prompt()
+    page.click('#proportions summary')
+    page.check('#bustOn')
+    page.fill('#bustSize','0')
+    assert 'Bust size 0%' in prompt() and 'Butt size' not in prompt()
+    page.check('#buttOn')
+    page.fill('#buttSize','100')
+    assert 'Bust size 0%, Butt size 100%' in prompt()
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    strict_setup, strict_prompt = cfg(), prompt()
+    for mode in ['lock','auto']:
+        page.select_option('#creator',mode)
+        assert not page.is_visible('#proportions') and 'Adult proportions' not in prompt()
+    page.select_option('#creator','genesis')
+    page.select_option('#sheet','outfit')
+    assert 'Adult proportions' not in prompt() and 'Strict species' not in prompt()
+    page.select_option('#sheet','character')
+    assert prompt() == strict_prompt
+    page.uncheck('#bustOn')
+    assert 'Butt size 100%' in prompt() and 'Bust size' not in prompt()
+    page.uncheck('#strictSpecies')
+    assert cfg()['species']['traits'] == free
+    page.get_by_label('Transformation intensity', exact=True).fill('37')
+    custom = prompt()
+    assert 'Strict species' not in custom
+    upload(page, strict_prompt.encode(), 'strict.txt')
+    assert page.is_checked('#strictSpecies') and prompt() == strict_prompt
+    assert page.input_value('#bustSize') == '0' and page.input_value('#buttSize') == '100'
+    upload(page, custom.encode(), 'custom.txt')
+    assert not page.is_checked('#strictSpecies') and prompt() == custom
+    upload(page, json.dumps(strict_setup).encode())
+    assert cfg() == strict_setup
+    invalid = dict(strict_setup, sizes={'bust':101})
+    upload(page, json.dumps(invalid).encode())
+    assert 'unchanged' in page.inner_text('#projectStatus') and cfg() == strict_setup
+    page.evaluate('''()=>{
+      for(const name of speciesNames){
+        const pick=document.querySelector('#speciesValues select')
+        pick.value=name
+        pick.dispatchEvent(new Event('change'))
+        const ranges=[...document.querySelectorAll('#speciesValues input[type=range]')]
+        if(ranges.length!==6||ranges.slice(1).some(r=>!r.disabled||r.value!=='0'))throw Error(name)
+        const text=promptText.value
+        if(!text.includes('Manual · '+name+'.')||formatPrompt(parsePrompt(text))!==text)throw Error(name)
+      }
+    }''')
+    page.get_by_label('Primary species', exact=True).select_option('Cursed human')
+    page.get_by_label('Humanoid resemblance', exact=True).fill('83')
+    assert cfg()['species']['traits'] == [83,0,0,0,0,0]
+    page.get_by_label('Primary species', exact=True).select_option('Human')
+    assert cfg()['species']['traits'] == [100,0,0,0,0,0]
+    # Cycling all primaries also swaps the inactive hybrid slots.
+    page.evaluate('c=>restore(c)', strict_setup)
+    page.uncheck('#bustOn')
+    page.uncheck('#buttOn')
+    page.click('#proportions summary')
     page.select_option('#speciesMode','Hybrid')
+    assert cfg()['species']['traits'] == free and 'Adult proportions' not in prompt()
     page.get_by_label('Primary species', exact=True).select_option('Dragonkin')
     page.get_by_label('Secondary weight', exact=True).fill('81')
     page.get_by_label('Transformation intensity', exact=True).fill('47')

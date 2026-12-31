@@ -85,8 +85,10 @@ summary small{float:right}
 #projectStatus:not(:empty){margin-top:10px}
 #projectStatus.error{color:#ffb8ad}
 @media(max-width:450px){#projects select{flex-basis:100%}}
-#species,#routing{margin-bottom:9px}
-#species summary,#routing>summary{color:#e7c49e}
+#species,#routing,#proportions{margin-bottom:9px}
+#species summary,#routing>summary,#proportions summary{color:#e7c49e}
+#species input[type=checkbox],#proportions input[type=checkbox]{width:auto}
+#proportions .gene label{margin:0}
 #species small,#routing small,#identityHint{display:block;margin:5px 0 9px}
 #speciesValues .field{display:block}
 #speciesValues .field select{width:100%}
@@ -130,9 +132,14 @@ summary small{float:right}
 <label class=field>Character name<input id=person placeholder="Optional name"></label>
 <details id=species>
  <summary>Species <small id=speciesStatus></small></summary>
- <small>Independent strengths. Zero mutes a trait or ancestry. With no active ancestry, the generator chooses a species.</small>
+ <small id=speciesHelp>Independent strengths. Zero mutes a trait or ancestry. With no active ancestry, the generator chooses a species.</small>
  <label class=field>Selection <select id=speciesMode></select></label>
  <div id=speciesValues></div>
+</details>
+<details id=proportions hidden>
+ <summary>Body proportions <small id=proportionStatus>Auto</small></summary>
+ <small>Optional for new adult characters. Check a size to set it relative to the build. 0 is smallest, 50 average and 100 largest. Unchecked sizes stay automatic.</small>
+ <div id=sizeControls></div>
 </details>
 <label class=field>Outfit source
  <select id=wardrobe aria-describedby=sourceHelp>
@@ -563,10 +570,24 @@ const speciesModes=['Auto','Manual','Hybrid','Original Species']
 function freshSpecies(){
  return {mode:'Auto',names:['Human','Fae','Avian'],weights:[100,0,0],traits:[75,25,25,0,25,75]}
 }
+function setStrict(enabled){
+ if(enabled){
+  species.freeTraits=species.traits
+  species.traits=[100,0,0,0,0,0]
+  species.strict=true
+ }else if(species.strict){
+  species.traits=species.freeTraits??freshSpecies().traits
+  delete species.freeTraits
+  delete species.strict
+ }
+}
 function validSpecies(s){
  const values=(a,n)=>Array.isArray(a)&&a.length===n&&a.every(v=>Number.isInteger(v)&&v>=0&&v<=100)
  return s&&speciesModes.includes(s.mode)&&Array.isArray(s.names)&&s.names.length===3&&
-  new Set(s.names).size===3&&s.names.every(n=>speciesNames.includes(n))&&values(s.weights,3)&&values(s.traits,traits.length)
+  new Set(s.names).size===3&&s.names.every(n=>speciesNames.includes(n))&&values(s.weights,3)&&values(s.traits,traits.length)&&
+  (s.strict===undefined||typeof s.strict==='boolean')&&
+  (s.freeTraits===undefined||(s.strict&&values(s.freeTraits,traits.length)))&&
+  (!s.strict||(s.mode==='Manual'&&!s.traits.slice(1).some(Boolean)&&(s.names[0]!=='Human'||s.traits[0]===100)))
 }
 let species=freshSpecies()
 function control(parent,tag,caption=''){
@@ -582,11 +603,13 @@ function speciesSlider(row,caption,values,i){
  slider.setAttribute('aria-label',caption)
  const out=control(row,'output',slider.value+'%')
  slider.oninput=()=>{values[i]=+slider.value;out.value=slider.value+'%';update()}
+ return slider
 }
 function buildSpecies(){
  const root=$('speciesValues'),hybrid=species.mode==='Hybrid'
  root.replaceChildren()
  $('speciesMode').value=species.mode
+ $('speciesHelp').hidden=species.mode==='Manual'
  if(hybrid||species.mode==='Manual'){
   for(const [i,label] of ['Primary','Secondary','Tertiary'].entries()){
    if(i&&!hybrid)break
@@ -604,22 +627,83 @@ function buildSpecies(){
     const old=species.names.indexOf(select.value)
     if(old>=0)species.names[old]=species.names[i]
     species.names[i]=select.value
+    if(species.strict&&select.value==='Human')species.traits[0]=100
     buildSpecies();update()
     root.querySelectorAll('select')[i].focus()
    }
    if(hybrid)speciesSlider(row,label+' weight',species.weights,i)
   }
  }
+ if(species.mode==='Manual'){
+  const label=control(root,'label'),check=control(label,'input')
+  check.type='checkbox'
+  check.id='strictSpecies'
+  check.checked=!!species.strict
+  label.append(' Strict species')
+  control(root,'small','Strict locks extra traits at 0%. Human also locks resemblance at 100%. Turn off Strict to customize.')
+  check.onchange=()=>{setStrict(check.checked);buildSpecies();update();$('strictSpecies').focus()}
+ }
  traits.forEach((name,i)=>{
   const row=control(root,'div')
   row.className='gene'
   control(row,'span',name)
-  speciesSlider(row,name,species.traits,i)
+  speciesSlider(row,name,species.traits,i).disabled=!!species.strict&&(i!==0||species.names[0]==='Human')
  })
 }
 for(const name of speciesModes)$('speciesMode').add(new Option(name,name))
-$('speciesMode').onchange=e=>{species.mode=e.target.value;buildSpecies();update()}
+$('speciesMode').onchange=e=>{
+ species.mode=e.target.value
+ setStrict(species.mode==='Manual')
+ buildSpecies();update()
+}
 buildSpecies()
+const sizeLabels={bust:'Bust size',butt:'Butt size'}
+function buildSizes(sizes={}){
+ const root=$('sizeControls')
+ root.replaceChildren()
+ for(const [key,name] of Object.entries(sizeLabels)){
+  const row=control(root,'div')
+  row.className='gene'
+  const label=control(row,'label'),check=control(label,'input')
+  check.type='checkbox'
+  check.id=key+'On'
+  check.checked=sizes[key]!==undefined
+  label.append(' '+name)
+  const slider=control(row,'input'),out=control(row,'output')
+  slider.type='range'
+  slider.id=key+'Size'
+  slider.setAttribute('aria-label',name+' value')
+  slider.value=sizes[key]??50
+  function sync(){
+   slider.disabled=!check.checked
+   out.value=check.checked?slider.value+'%':'Auto'
+  }
+  check.onchange=slider.oninput=()=>{sync();update()}
+  sync()
+ }
+}
+buildSizes()
+function sizeSettings(){
+ const sizes={}
+ for(const key of Object.keys(sizeLabels))if($(key+'On').checked)sizes[key]=+$(key+'Size').value
+ return sizes
+}
+function sizePrompt(cfg){
+ if(cfg.creator!=='genesis')return ''
+ const selected=Object.entries(sizeLabels).filter(([key])=>cfg.sizes?.[key]!==undefined)
+ if(!selected.length)return ''
+ const list=selected.map(([key,name])=>name+' '+cfg.sizes[key]+'%').join(', ')
+ return '\nAdult proportions · '+list+'. Create an adult. Use independent size scales relative to the build, from 0% (smallest) through 50% (average) to 100% (largest) within natural anatomy. Keep these proportions consistent under clothing in every view.'
+}
+function readSizes(intro){
+ const sizes={}
+ const line=intro.match(/ Adult proportions · ([^.]+)\./)
+ if(line)for(const [key,name] of Object.entries(sizeLabels)){
+  const part=line[1].split(', ').find(v=>v.startsWith(name+' '))
+  if(part)sizes[key]=Number(part.slice(name.length+1,-1))
+ }
+ return sizes
+}
 function buildRoutes(){
  const root=$('routes')
  root.replaceChildren()
@@ -649,13 +733,17 @@ const diversity='Explore the full vocabulary of each influence. Vary techniques,
 function speciesLine(s){
  const selection=s.mode==='Manual'?s.names[0]:s.mode==='Hybrid'?s.names.map((name,i)=>name+' '+s.weights[i]+'%').join(' + '):
   s.mode==='Auto'?'Choose a coherent species from the influences':'Invent a distinct species and name it'
- return 'Species · '+s.mode+' · '+selection+'. '+traits.map((name,i)=>name+' '+s.traits[i]+'%').join(', ')+'.'
+ const strict=!s.strict?'':s.names[0]==='Human'?
+  ' Strict species. Use ordinary human anatomy only. No powers, curses, nonhuman features or transformations. These limits override style targets.':
+  ' Strict species. Keep the selected species’ defining anatomy. Add no hybrid ancestry, extra mutations, powers, transformations or species-based clothing cues. These limits override style targets.'
+ return 'Species · '+s.mode+' · '+selection+'. '+traits.map((name,i)=>name+' '+s.traits[i]+'%').join(', ')+'.'+strict
 }
 function readSpecies(before){
  const s=freshSpecies()
  const found=before.match(/ Species · (Auto|Manual|Hybrid|Original Species) · ([^.]+)\. ([^.]+)\./)
  if(!found)invalidPrompt()
  s.mode=found[1]
+ if(before.startsWith(' Strict species.',found.index+found[0].length))s.strict=true
  if(s.mode==='Manual')s.names=[found[2],...s.names.filter(n=>n!==found[2])].slice(0,3)
  if(s.mode==='Hybrid'){
   const parts=found[2].split(' + ').map(v=>v.match(/^(.+) (\d{1,3})%$/))
@@ -675,10 +763,10 @@ function genesisSubject(cfg){
  const lock=auto?'Auto. If a character sheet is supplied, activate Reference Lock and use it as @image1. Lock the character’s appearance to the supplied character sheet. Preserve age, face, hair, physique, proportions, species, markings, mask, prosthetics and documented traits exactly. Ignore conflicting identity targets and species settings. Never reveal a concealed face. Otherwise activate Character Genesis without requesting a character reference.':'Character Genesis. Invent an original character even if an unrelated character appears in an attachment.'
  const outfit=second?(auto?' If both exist, attach the character sheet first and the outfit sheet second. Use @image2 for clothing. Without a character, use the outfit sheet alone as @image1.':' Use the outfit sheet as @image1.')+(cfg.noir?.enabled?' Ignore its wearer. Translate the supplied outfit into noir tailoring fitted to the established anatomy.':' Ignore its wearer. Preserve the garment design and adapt the fit to the established anatomy.'):''
  return 'Create a character fashion sheet for '+(cfg.person.trim()||'the character')+'.\nHighest priority in every view: '+lock+' A blank layout guide defines composition only. Neither it nor an outfit sheet counts as a character reference.'+outfit+
-  '\nCharacter Genesis only · Establish one identity before drawing. '+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' Define age, gender presentation, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories, motifs and applicable transformation states.\n'+
+  '\nCharacter Genesis only · Establish one identity before drawing. '+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' Define age, gender presentation, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories'+(s.strict?' and motifs.\n':', motifs and applicable transformation states.\n')+
   speciesLine(s)+' Apply each percentage independently without normalization. Zero disables that contribution.'+
   (s.mode==='Hybrid'&&!s.weights.some(Boolean)?' All weights are zero. Choose a species automatically.':'')+
-  ' Integrate skeletal structure, movement, sensory organs and surface traits into one viable body. Tailor clothing around its anatomy. Respect cultural traditions and distinguish invented biology from documented mythology.\nCreate a new character sheet using the layout below. Keep the established identity fixed across panels and subsequent outfit changes.'
+  ' Integrate skeletal structure, movement, sensory organs and surface traits into one viable body. Tailor clothing around its anatomy. Respect cultural traditions and distinguish invented biology from documented mythology.'+sizePrompt(cfg)+'\nCreate a new character sheet using the layout below. Keep the established identity fixed across panels and subsequent outfit changes.'
 }
 function genesisRules(source,pair,auto,noir=false){
  const wardrobe=source==='second'?(noir?'Use the supplied outfit as the starting design for noir translation.':'Preserve the supplied outfit and adapt its fit.'):source==='current'&&auto?'Restyle the reference clothing when present. Otherwise design an original outfit.':'Design an original outfit.'
@@ -1243,7 +1331,7 @@ function configuration(){
  return {
   app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
   ...($('creator').value!=='genesis'&&$('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
-  era:eraSettings(),noir:noirSettings(),creator:$('creator').value,species:structuredClone(species),
+  era:eraSettings(),noir:noirSettings(),creator:$('creator').value,species:structuredClone(species),sizes:sizeSettings(),
   styleLevels:[...chosen].map(r=>({...levels.get(r)})),
   roll:{count:+$('rollCount').value,keep:$('keepIntensity').checked,low:+$('low').value,high:+$('high').value},
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
@@ -1327,6 +1415,7 @@ function formatPrompt(cfg){
  const rules=creating?genesisRules(source,pair,creation==='auto',noir):modeRules(o,source,pair,noir)
  let layoutPrompt=layoutText(o,layout)
  if(creating)layoutPrompt=layoutPrompt.replace('from the reference,','of the established character,').replace('reproduce the original character sheet outfit unchanged','show the starting outfit, using a simple base outfit when no original is available')
+ if(creating&&cfg.species?.strict)layoutPrompt=layoutPrompt.replace('distinctive anatomy and transformation studies of the established character, using identifying details if no transformation exists','studies of the established character’s identifying features and natural anatomy')
  const direction=!o&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
  const styles=cfg.styles.flatMap((id,i)=>{
   const {strength,targets}=cfg.styleLevels?.[i]??freshLevel()
@@ -1355,7 +1444,8 @@ function update(){
  $('creatorField').hidden=outfit
  $('characterRef').hidden=!outfit&&genesis
  $('species').hidden=!creating
- $('speciesStatus').textContent=species.mode==='Manual'?species.names[0]:species.mode
+ $('speciesStatus').textContent=species.mode==='Manual'?species.names[0]+(species.strict?' · Strict':''):species.mode
+ $('proportions').hidden=outfit||!genesis
  $('routing').hidden=!creating||!chosen.size
  $('modeLabel').textContent=creating?'Default targets':'Apply styles to'
  $('mode').options[0].textContent=creating?'All character domains':'Clothing and illustration'
@@ -1365,6 +1455,7 @@ function update(){
  $('wardrobe').options[0].textContent=creating&&auto?'Restyle if present, otherwise new':'Restyle existing outfit'
  if(genesis&&!outfit&&$('wardrobe').value==='current')$('wardrobe').value='new'
  const cfg=configuration(),o=cfg.sheet==='outfit'
+ $('proportionStatus').textContent=Object.keys(cfg.sizes).length?Object.keys(cfg.sizes).length+' set':'Auto'
  showEra(cfg.era)
  showNoir(cfg.noir)
  const fx=cfg.diffusion,amount=diffusionAmount(fx)
@@ -1468,6 +1559,8 @@ function validate(cfg){
  if(cfg.noir!==undefined&&!validNoir(cfg.noir))throw Error('Invalid noir settings.')
  if(cfg.era!==undefined&&!validEra(cfg.era))throw Error('Invalid era or mech settings.')
  if(cfg.species!==undefined&&!validSpecies(cfg.species))throw Error('Invalid species settings.')
+ if(cfg.sizes!==undefined&&(!cfg.sizes||typeof cfg.sizes!=='object'||Array.isArray(cfg.sizes)||
+  !Object.entries(cfg.sizes).every(([k,v])=>Object.hasOwn(sizeLabels,k)&&Number.isInteger(v)&&v>=0&&v<=100)))throw Error('Invalid body proportions.')
  const validTargets=t=>t===undefined||(Array.isArray(t)&&t.length>0&&unique(t)&&t.every(i=>Number.isInteger(i)&&i>=0&&i<domains.length))
  if(cfg.styleLevels!==undefined&&(!Array.isArray(cfg.styleLevels)||cfg.styleLevels.length!==cfg.styles.length||!cfg.styleLevels.every(l=>validLevel(l)&&validTargets(l.targets))))throw Error('Invalid style intensities.')
  const roll=cfg.roll
@@ -1491,6 +1584,7 @@ function restore(cfg){
  $('noirPanel').open=!!cfg.noir?.enabled
  species=structuredClone(cfg.species??freshSpecies())
  buildSpecies()
+ buildSizes(cfg.sizes)
  $('combine').checked=!!cfg.combined
  for(const id of ['sheet','person','brief','mode','extra'])$(id).value=cfg[id]
  $('layout').value=cfg.layout??'full'
@@ -1616,7 +1710,7 @@ function parsePrompt(text){
  const cfg={
   app:'Fashionations',version:1,sheet:outfit?'outfit':'character',wardrobe:outfit?'current':task,layout:layoutId,
   ...(task==='second'&&before.slice(stop).includes(combinedNotice)?{combined:true}:{}),
-  creator,species:creating?readSpecies(before):freshSpecies(),
+  creator,species:creating?readSpecies(intro):freshSpecies(),sizes:creator==='genesis'?readSizes(intro):{},
   person:!outfit&&subject!==(creating?'the character':'the attached character')?subject:'',
   brief:outfit?subject:brief,expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
   mode:modes[0],styles:[],extra:'',diffusion:readDiffusion('')

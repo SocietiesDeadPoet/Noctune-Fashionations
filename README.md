@@ -29,7 +29,11 @@ Open **Era & mech** to select a decade from the 1900s through 2020–2026, enter
 
 **Auto** uses a supplied character sheet for identity. Without one, it generates a character. If you attach images only in the image generator, the Auto prompt tells it how to choose. Upload character references in the character slot and outfit references in the outfit slot. Attach a blank guide separately in the generator.
 
-**Character Genesis** invents a new identity. Enter an optional name, then open **Species**. Choose Auto, Manual, Hybrid or Original Species. Hybrid supports three ancestries with independent weights. Adjust humanoid resemblance, divergence, manifestation, transformation, ornamentation and clothing influence separately. Zero disables the corresponding contribution.
+**Character Genesis** invents a new identity. Enter an optional name, then open **Species**. Choose Auto, Manual, Hybrid or Original Species. Hybrid supports three ancestries with independent weights. Zero disables a trait or ancestry.
+
+**Manual** starts with **Strict species** on. Human locks humanoid resemblance at 100%. Other species let you adjust resemblance. Strict locks anatomical divergence, supernatural manifestation, transformation, biological ornamentation and species influence on clothing at 0% for every species. The selected species keeps its defining anatomy. Turn Strict off to restore your adjustable values. Older Manual setups and prompts retain their custom settings.
+
+In **Character Genesis**, open **Body proportions** to set **Bust size** and **Butt size** independently for a new adult character. Check either box to use its slider. Sizes run from 0 (smallest) through 50 (average) to 100 (largest) relative to the build. Uncheck a box to leave that size up to the generator. Neither slider affects garment expression, Auto, Reference Lock or Outfit only.
 
 Choose **Default targets** for the whole mix. Under **Style targets**, open a style and check the domains it should affect. For example, try Orphism for rendering and Gothic Revival for clothing. Clear all boxes for that style to restore the default. The prompt asks for variety between generations and consistent choices within each sheet.
 
