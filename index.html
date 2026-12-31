@@ -130,6 +130,10 @@ summary small{float:right}
 <small id=refStatus role=status></small>
 <div id=identity><small id=identityHint></small>
 <label class=field>Character name<input id=person placeholder="Optional name"></label>
+<div id=ageField hidden>
+ <label class=field>Character age<select id=characterAge aria-describedby=ageHint></select></label>
+ <small id=ageHint>Choose an adult age to show Body proportions below Species.</small>
+</div>
 <details id=species>
  <summary>Species <small id=speciesStatus></small></summary>
  <small id=speciesHelp>Independent strengths. Zero mutes a trait or ancestry. With no active ancestry, the generator chooses a species.</small>
@@ -138,7 +142,7 @@ summary small{float:right}
 </details>
 <details id=proportions hidden>
  <summary>Body proportions <small id=proportionStatus>Auto</small></summary>
- <small>Optional for new adult characters. Check a size to set it relative to the build. 0 is smallest, 50 average and 100 largest. Unchecked sizes stay automatic.</small>
+ <small>Check a size to adjust garment fit. 0 is smallest, 50 average and 100 largest for the build. Switching to Automatic, Child or Teen clears both sizes.</small>
  <div id=sizeControls></div>
 </details>
 <label class=field>Outfit source
@@ -657,6 +661,23 @@ $('speciesMode').onchange=e=>{
  buildSpecies();update()
 }
 buildSpecies()
+const ageLabels={auto:'Automatic',child:'Child (under 13)',teen:'Teen (13–17)',adult:'Adult (18+)',mature:'Mature adult',elderly:'Elderly'}
+for(const [key,label] of Object.entries(ageLabels))$('characterAge').add(new Option(label,key))
+const adultAge=age=>['adult','mature','elderly'].includes(age)
+const allowSizes=cfg=>creationMode(cfg)==='genesis'&&adultAge(cfg.age)
+function agePrompt(cfg){
+ if(creationMode(cfg)!=='genesis'||!cfg.age||cfg.age==='auto')return ''
+ const rule=adultAge(cfg.age)?'Keep the character visibly adult and in this age group in every view.':
+  'Keep the character in this age group in every view. Use age-appropriate proportions, clothing and poses. Show only fully clothed, nonsexual depictions, including detail studies.'
+ return 'Character age · '+ageLabels[cfg.age]+'. '+rule+' '
+}
+function readAge(intro){
+ const label=intro.match(/Establish one identity before drawing\. Character age · ([^.]+)\./)?.[1]
+ if(!label)return 'auto'
+ const key=Object.keys(ageLabels).find(k=>ageLabels[k].replace('–','-')===label.replace('–','-'))
+ if(!key)invalidPrompt()
+ return key
+}
 const sizeLabels={bust:'Bust size',butt:'Butt size'}
 function buildSizes(sizes={}){
  const root=$('sizeControls')
@@ -683,17 +704,26 @@ function buildSizes(sizes={}){
  }
 }
 buildSizes()
+$('characterAge').oninput=()=>{
+ if(!adultAge($('characterAge').value)){
+  buildSizes()
+  $('proportions').open=false
+ }
+ update()
+}
 function sizeSettings(){
  const sizes={}
  for(const key of Object.keys(sizeLabels))if($(key+'On').checked)sizes[key]=+$(key+'Size').value
  return sizes
 }
+function sizeList(sizes){
+ return Object.entries(sizeLabels).filter(([key])=>sizes?.[key]!==undefined).map(([key,name])=>name+' '+sizes[key]+'%').join(', ')
+}
 function sizePrompt(cfg){
- if(cfg.creator!=='genesis')return ''
- const selected=Object.entries(sizeLabels).filter(([key])=>cfg.sizes?.[key]!==undefined)
- if(!selected.length)return ''
- const list=selected.map(([key,name])=>name+' '+cfg.sizes[key]+'%').join(', ')
- return '\nAdult proportions · '+list+'. Create an adult. Use independent size scales relative to the build, from 0% (smallest) through 50% (average) to 100% (largest) within natural anatomy. Keep these proportions consistent under clothing in every view.'
+ if(!allowSizes(cfg))return ''
+ const list=sizeList(cfg.sizes)
+ if(!list)return ''
+ return '\nAdult proportions · '+list+'. Use each size independently for garment fit relative to the adult build, from 0% (smallest) through 50% (average) to 100% (largest). Keep natural anatomy and consistent tailoring across views.'
 }
 function readSizes(intro){
  const sizes={}
@@ -763,7 +793,7 @@ function genesisSubject(cfg){
  const lock=auto?'Auto. If a character sheet is supplied, activate Reference Lock and use it as @image1. Lock the character’s appearance to the supplied character sheet. Preserve age, face, hair, physique, proportions, species, markings, mask, prosthetics and documented traits exactly. Ignore conflicting identity targets and species settings. Never reveal a concealed face. Otherwise activate Character Genesis without requesting a character reference.':'Character Genesis. Invent an original character even if an unrelated character appears in an attachment.'
  const outfit=second?(auto?' If both exist, attach the character sheet first and the outfit sheet second. Use @image2 for clothing. Without a character, use the outfit sheet alone as @image1.':' Use the outfit sheet as @image1.')+(cfg.noir?.enabled?' Ignore its wearer. Translate the supplied outfit into noir tailoring fitted to the established anatomy.':' Ignore its wearer. Preserve the garment design and adapt the fit to the established anatomy.'):''
  return 'Create a character fashion sheet for '+(cfg.person.trim()||'the character')+'.\nHighest priority in every view: '+lock+' A blank layout guide defines composition only. Neither it nor an outfit sheet counts as a character reference.'+outfit+
-  '\nCharacter Genesis only · Establish one identity before drawing. '+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' Define age, gender presentation, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories'+(s.strict?' and motifs.\n':', motifs and applicable transformation states.\n')+
+  '\nCharacter Genesis only · Establish one identity before drawing. '+agePrompt(cfg)+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' Define age, gender presentation, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories'+(s.strict?' and motifs.\n':', motifs and applicable transformation states.\n')+
   speciesLine(s)+' Apply each percentage independently without normalization. Zero disables that contribution.'+
   (s.mode==='Hybrid'&&!s.weights.some(Boolean)?' All weights are zero. Choose a species automatically.':'')+
   ' Integrate skeletal structure, movement, sensory organs and surface traits into one viable body. Tailor clothing around its anatomy. Respect cultural traditions and distinguish invented biology from documented mythology.'+sizePrompt(cfg)+'\nCreate a new character sheet using the layout below. Keep the established identity fixed across panels and subsequent outfit changes.'
@@ -1328,15 +1358,18 @@ function readNoir(text,cfg){
 }
 
 function configuration(){
- return {
+ const cfg={
   app:'Fashionations',version:1,sheet:$('sheet').value,wardrobe:$('wardrobe').value,layout:$('layout').value,person:$('person').value,brief:$('brief').value,
   ...($('creator').value!=='genesis'&&$('combine').checked&&$('sheet').value==='character'&&$('wardrobe').value==='second'?{combined:true}:{}),
-  era:eraSettings(),noir:noirSettings(),creator:$('creator').value,species:structuredClone(species),sizes:sizeSettings(),
+  era:eraSettings(),noir:noirSettings(),creator:$('creator').value,species:structuredClone(species),
   styleLevels:[...chosen].map(r=>({...levels.get(r)})),
   roll:{count:+$('rollCount').value,keep:$('keepIntensity').checked,low:+$('low').value,high:+$('high').value},
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
   diffusion:{enabled:$('fxOn').checked,...globalFx,...stacks}
  }
+ cfg.age=creationMode(cfg)==='genesis'?$('characterAge').value:'auto'
+ cfg.sizes=allowSizes(cfg)?sizeSettings():{}
+ return cfg
 }
 function diffusionAmount(fx){
  return fx.enabled&&Object.keys(fxOptions).some(k=>fx[k].some(l=>l.strength))?fx.strength:0
@@ -1445,7 +1478,8 @@ function update(){
  $('characterRef').hidden=!outfit&&genesis
  $('species').hidden=!creating
  $('speciesStatus').textContent=species.mode==='Manual'?species.names[0]+(species.strict?' · Strict':''):species.mode
- $('proportions').hidden=outfit||!genesis
+ $('ageField').hidden=outfit||!genesis
+ $('ageHint').hidden=adultAge($('characterAge').value)
  $('routing').hidden=!creating||!chosen.size
  $('modeLabel').textContent=creating?'Default targets':'Apply styles to'
  $('mode').options[0].textContent=creating?'All character domains':'Clothing and illustration'
@@ -1455,6 +1489,7 @@ function update(){
  $('wardrobe').options[0].textContent=creating&&auto?'Restyle if present, otherwise new':'Restyle existing outfit'
  if(genesis&&!outfit&&$('wardrobe').value==='current')$('wardrobe').value='new'
  const cfg=configuration(),o=cfg.sheet==='outfit'
+ $('proportions').hidden=!allowSizes(cfg)
  $('proportionStatus').textContent=Object.keys(cfg.sizes).length?Object.keys(cfg.sizes).length+' set':'Auto'
  showEra(cfg.era)
  showNoir(cfg.noir)
@@ -1559,6 +1594,7 @@ function validate(cfg){
  if(cfg.noir!==undefined&&!validNoir(cfg.noir))throw Error('Invalid noir settings.')
  if(cfg.era!==undefined&&!validEra(cfg.era))throw Error('Invalid era or mech settings.')
  if(cfg.species!==undefined&&!validSpecies(cfg.species))throw Error('Invalid species settings.')
+ if(cfg.age!==undefined&&(typeof cfg.age!=='string'||!Object.hasOwn(ageLabels,cfg.age)))throw Error('Invalid character age.')
  if(cfg.sizes!==undefined&&(!cfg.sizes||typeof cfg.sizes!=='object'||Array.isArray(cfg.sizes)||
   !Object.entries(cfg.sizes).every(([k,v])=>Object.hasOwn(sizeLabels,k)&&Number.isInteger(v)&&v>=0&&v<=100)))throw Error('Invalid body proportions.')
  const validTargets=t=>t===undefined||(Array.isArray(t)&&t.length>0&&unique(t)&&t.every(i=>Number.isInteger(i)&&i>=0&&i<domains.length))
@@ -1584,7 +1620,9 @@ function restore(cfg){
  $('noirPanel').open=!!cfg.noir?.enabled
  species=structuredClone(cfg.species??freshSpecies())
  buildSpecies()
- buildSizes(cfg.sizes)
+ $('characterAge').value=creationMode(cfg)==='genesis'?cfg.age??'auto':'auto'
+ buildSizes(allowSizes(cfg)?cfg.sizes:{})
+ if(!allowSizes(cfg))$('proportions').open=false
  $('combine').checked=!!cfg.combined
  for(const id of ['sheet','person','brief','mode','extra'])$(id).value=cfg[id]
  $('layout').value=cfg.layout??'full'
@@ -1611,6 +1649,7 @@ function restore(cfg){
  buildFx()
  render()
  $('promptText').scrollTop=0
+ return !allowSizes(cfg)&&Object.keys(cfg.sizes??{}).length?' Body proportions cleared because no adult age was selected.':''
 }
 
 // The catalog can contain the same name in different groups. Prefer the
@@ -1710,7 +1749,7 @@ function parsePrompt(text){
  const cfg={
   app:'Fashionations',version:1,sheet:outfit?'outfit':'character',wardrobe:outfit?'current':task,layout:layoutId,
   ...(task==='second'&&before.slice(stop).includes(combinedNotice)?{combined:true}:{}),
-  creator,species:creating?readSpecies(intro):freshSpecies(),sizes:creator==='genesis'?readSizes(intro):{},
+  creator,species:creating?readSpecies(intro):freshSpecies(),age:creator==='genesis'?readAge(intro):'auto',sizes:creator==='genesis'?readSizes(intro):{},
   person:!outfit&&subject!==(creating?'the character':'the attached character')?subject:'',
   brief:outfit?subject:brief,expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
   mode:modes[0],styles:[],extra:'',diffusion:readDiffusion('')
@@ -1724,6 +1763,11 @@ function parsePrompt(text){
  const layoutKey=s=>keyText(s).replace(/[–—]/g,'-')
  // Accept earlier character exports, then regenerate with the current appearance lock.
  const templates=[layout]
+ // Recognize the old, age-less TXT block only for migration. Restore discards its sizes.
+ if(cfg.age==='auto'&&Object.keys(cfg.sizes).length){
+  const legacy='Adult proportions · '+sizeList(cfg.sizes)+'. Create an adult. Use independent size scales relative to the build, from 0% (smallest) through 50% (average) to 100% (largest) within natural anatomy. Keep these proportions consistent under clothing in every view.'
+  templates.push(layout.replace('\nCreate a new character sheet using',()=> '\n'+legacy+'\nCreate a new character sheet using'))
+ }
  if(!outfit&&!cfg.combined){
   const earlier=layout.replace(characterLock(layoutId==='pair',task,false),'')
   templates.push(earlier)
@@ -1791,9 +1835,9 @@ $('removeNamed').onclick=()=>editSaves(true)
 $('loadNamed').onclick=()=>{
  const name=$('saved').value
  try{
-  restore(savedSetups().get(name))
+  const note=restore(savedSetups().get(name))
   $('projectName').value=name
-  notifySetup('Loaded “'+name+'”.')
+  notifySetup('Loaded “'+name+'”.'+note)
  }catch{notifySetup('Could not load that setup. Your settings are unchanged.',true)}
 }
 
@@ -1816,7 +1860,7 @@ function importText(text){
   if(new Blob([text]).size>maxBytes)throw Error(sizeError)
   const json=text.trimStart().startsWith('{')
   const cfg=json?JSON.parse(text):parsePrompt(text)
-  restore(cfg)
+  const ageNote=restore(cfg)
   $('projectName').value=''
   selectSave('')
   $('pastePanel').open=false
@@ -1827,7 +1871,7 @@ function importText(text){
   if(cfg.sheet==='character')summary.splice(1,0,$('creator').selectedOptions[0].text,$('wardrobe').selectedOptions[0].text,$('layout').selectedOptions[0].text)
   const note=json?'':(cfg.extra?' Other wording is in Additional influences.':'')+
    (keyText(text)!==keyText($('promptText').value)?' Review the updated prompt before copying.':'')
-  notifySetup((json?'Restored the full setup from JSON. ':'Selected · ')+summary.join(' · ')+note)
+  notifySetup((json?'Restored settings from JSON. ':'Selected · ')+summary.join(' · ')+note+ageNote)
  }catch(e){
   notifySetup((e instanceof SyntaxError?'Invalid JSON file.':e.message)+' Current settings are unchanged.',true)
  }
@@ -1859,10 +1903,10 @@ function openSharedSetup(){
  if(!location.hash.startsWith('#setup='))return
  try{
   if(location.hash.length>8000)throw Error()
-  restore(JSON.parse(decodeURIComponent(location.hash.slice(7))))
+  const note=restore(JSON.parse(decodeURIComponent(location.hash.slice(7))))
   $('projectName').value=''
   selectSave('')
-  notifySetup('Shared setup loaded. Save it to keep a local copy.')
+  notifySetup('Shared setup loaded. Save it to keep a local copy.'+note)
  }catch{notifySetup('Invalid setup link. Current settings are unchanged.',true)}
 }
 window.addEventListener('hashchange',openSharedSetup)

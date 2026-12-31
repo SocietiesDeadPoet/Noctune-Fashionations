@@ -337,7 +337,12 @@ def check(browser):
     assert page.locator('#speciesValues input[type=range]:disabled').count() == 6
     assert 'ordinary human anatomy only' in prompt()
     assert 'Adult proportions' not in prompt()
+    assert page.input_value('#characterAge') == 'auto'
+    assert not page.is_visible('#proportions') and 'Character age ·' not in prompt()
+    page.select_option('#characterAge','adult')
+    assert 'Character age · Adult (18+)' in prompt() and page.is_visible('#proportions')
     page.click('#proportions summary')
+    assert page.is_disabled('#bustSize') and page.is_disabled('#buttSize')
     page.check('#bustOn')
     page.fill('#bustSize','0')
     assert 'Bust size 0%' in prompt() and 'Butt size' not in prompt()
@@ -346,12 +351,62 @@ def check(browser):
     assert 'Bust size 0%, Butt size 100%' in prompt()
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     strict_setup, strict_prompt = cfg(), prompt()
+    for age in ('auto','child','teen'):
+        page.select_option('#characterAge',age)
+        assert not page.is_visible('#proportions') and cfg()['sizes']=={}
+        assert 'Adult proportions' not in prompt() and 'Bust size' not in prompt() and 'Butt size' not in prompt()
+        assert page.evaluate('parsePrompt(promptText.value).age') == age
+        assert page.evaluate('formatPrompt(parsePrompt(promptText.value))') == prompt()
+        if age!='auto':
+            assert 'fully clothed' in prompt()
+        page.select_option('#characterAge','adult')
+        assert cfg()['sizes']=={} and 'Adult proportions' not in prompt()
+        assert all(page.input_value('#'+k+'Size')=='50' and not page.is_checked('#'+k+'On') for k in ('bust','butt'))
+        page.evaluate('c=>restore(c)',strict_setup)
+    for age in ('mature','elderly','adult'):
+        page.select_option('#characterAge',age)
+        assert page.is_visible('#proportions') and cfg()['sizes']==strict_setup['sizes']
+        assert page.evaluate('parsePrompt(promptText.value).age') == age
+        assert page.evaluate('formatPrompt(parsePrompt(promptText.value))') == prompt()
+    for age in ('teen','child','auto',None):
+        stale = dict(strict_setup, age=age)
+        if age is None:
+            del stale['age']
+        assert 'Adult proportions' not in page.evaluate('c=>formatPrompt(c)',stale)
+        upload(page,json.dumps(stale).encode())
+        assert 'cleared' in page.inner_text('#projectStatus')
+        assert not page.is_visible('#proportions') and cfg()['sizes']=={}
+        assert 'Adult proportions' not in prompt() and cfg()['age']==(age or 'auto')
+    upload(page,json.dumps(dict(strict_setup,age='unknown')).encode())
+    assert 'unchanged' in page.inner_text('#projectStatus') and cfg()['sizes']=={}
+    legacy_line = ('Adult proportions · Bust size 50%. Create an adult. Use independent size scales relative to the build, '
+                   'from 0% (smallest) through 50% (average) to 100% (largest) within natural anatomy. '
+                   'Keep these proportions consistent under clothing in every view.')
+    old_prompt = prompt().replace('Create a new character sheet using',legacy_line+'\nCreate a new character sheet using')
+    upload(page,old_prompt.encode(),'legacy.txt')
+    assert 'cleared' in page.inner_text('#projectStatus') and cfg()['sizes']=={} and cfg()['age']=='auto'
+    assert 'Adult proportions' not in prompt() and page.is_checked('#strictSpecies')
+    page.select_option('#characterAge','teen')
+    teen = prompt()
+    size_line = next(line for line in strict_prompt.splitlines() if line.startswith('Adult proportions'))
+    modified = teen.replace('Create a new character sheet using',size_line+'\nCreate a new character sheet using')
+    upload(page,modified.encode(),'invalid.txt')
+    assert 'unchanged' in page.inner_text('#projectStatus') and prompt()==teen
+    page.click('#randomize')
+    assert cfg()['age']=='teen' and cfg()['sizes']=={} and 'Adult proportions' not in prompt()
+    page.select_option('#characterAge','adult')
+    page.click('#randomize')
+    assert cfg()['sizes']=={} and 'Adult proportions' not in prompt()
+    page.evaluate('c=>restore(c)',strict_setup)
+    page.click('#proportions summary')
     for mode in ['lock','auto']:
         page.select_option('#creator',mode)
         assert not page.is_visible('#proportions') and 'Adult proportions' not in prompt()
+        assert not page.is_visible('#ageField') and 'Character age ·' not in prompt() and cfg()['sizes']=={}
     page.select_option('#creator','genesis')
     page.select_option('#sheet','outfit')
     assert 'Adult proportions' not in prompt() and 'Strict species' not in prompt()
+    assert not page.is_visible('#ageField') and cfg()['sizes']=={}
     page.select_option('#sheet','character')
     assert prompt() == strict_prompt
     page.uncheck('#bustOn')
