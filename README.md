@@ -13,6 +13,12 @@ A browser-based fashion prompt builder and companion to [Narrative Hallucination
 3. Adjust garment expression and optional diffusion layers. Lock individual layers to keep their settings during randomization.
 4. Copy the prompt to your image generator. The optional PNG under **Sheet template** controls composition only.
 
+## Noir
+
+Open **Noir** and enable it for character or outfit-only sheets. It starts off. **Partial** adapts selected pieces. **Full** rebuilds the silhouette and all garments in 1920–1933 fashion while preserving identity, equipment and signature motifs. A supplied outfit becomes the starting design. If the sheet says not to change the clothing, Noir wardrobe won’t change it. A lock on one item protects only that item. A picture or description alone doesn’t lock clothing. Noir authorizes these changes independently of the art style targets, including Illustration only. With Era active, noir governs the cut of translated pieces and the selected era guides compatible materials and details.
+
+Choose automatic tailoring or pick Streetwear of the era, Evening formal, Working clothes, Jazz club, High society, Travel wear or Sporting attire. Set lighting separately. **Random** draws a named choice for either menu. **Reroll random picks** changes only those choices. Saved setups and prompt imports keep the results. Use strict monochrome or retain a single reference-derived or selected hue. In Before and after, both panels share lighting and only AFTER receives the wardrobe and palette changes. Reset noir leaves the rest of the setup intact.
+
 ## Choose an era or mech treatment
 
 Open **Era & mech** to select a decade from the 1900s through 2020–2026, enter an exact year from 1900 to 9999, or choose near, far or distant future. The era slider sets the influence of that period on the wardrobe. The dice button changes the period while keeping both intensities. Style randomization leaves these settings alone.
