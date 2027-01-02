@@ -9,7 +9,7 @@ A browser-based fashion prompt builder and companion to [Narrative Hallucination
 [Open Fashionations Alpha](https://societiesdeadpoet.github.io/Noctune-Fashionations/) or download `index.html` and open it in a browser. No installation or API key is required. The app builds prompts locally. You supply the prompt to your preferred image generator.
 
 1. Choose **Character sheet** or **Outfit only**. Outfit sheets exclude all wearers, species instructions and character targets.
-2. Select any of the 304 styles and set its independent intensity. Zero mutes a style. Select its name to remove it. **Randomize** replaces unlocked styles, keeping each slot’s intensity and targets. Turn off **Keep intensity** to randomize strengths within the chosen range.
+2. Select any of the 305 styles and set its independent intensity. Zero mutes a style. Select its name to remove it. **Randomize** replaces unlocked styles, keeping each slot’s intensity and targets. Turn off **Keep intensity** to randomize strengths within the chosen range.
 3. Adjust garment expression and optional diffusion layers. Lock individual layers to keep their settings during randomization.
 4. Copy the prompt to your image generator. The optional PNG under **Sheet template** controls composition only.
 
@@ -30,6 +30,8 @@ Open **Era & mech** to select a decade from the 1900s through 2020–2026, enter
 **Auto** uses a supplied character sheet for identity. Without one, it generates a character. If you attach images only in the image generator, the Auto prompt tells it how to choose. Upload character references in the character slot and outfit references in the outfit slot. Attach a blank guide separately in the generator.
 
 **Character Genesis** invents a new identity. Enter an optional name, then open **Species**. Choose Auto, Manual, Hybrid or Original Species. Hybrid supports three ancestries with independent weights. Zero disables a trait or ancestry.
+
+**Character gender** starts on **Random**. Choose **Male** or **Female**, or choose **Androgynous** as a standalone option for a nonhuman species, Original Species or a hybrid with multiple active ancestries. Auto species and the Human group use Male and Female. If a species change removes the selected option, the slider returns to Random. **Garment expression** stays independent and runs from Masculine through Neutral to Feminine. Older saves open with Random and keep their clothing settings.
 
 **Manual** starts with **Strict species** on. Human locks humanoid resemblance at 100%. Other species let you adjust resemblance. Strict locks anatomical divergence, supernatural manifestation, transformation, biological ornamentation and species influence on clothing at 0% for every species. The selected species keeps its defining anatomy. Turn Strict off to restore your adjustable values. Older Manual setups and prompts retain their custom settings.
 

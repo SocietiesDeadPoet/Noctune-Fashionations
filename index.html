@@ -3,7 +3,7 @@
 <meta property="og:url" content="https://societiesdeadpoet.github.io/Noctune-Fashionations/">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Fashionations Alpha">
-<meta property="og:description" content="Build prompts for character fashion sheets and standalone outfits with 304 styles and adjustable visual effects.">
+<meta property="og:description" content="Build prompts for character fashion sheets and standalone outfits with 305 styles and adjustable visual effects.">
 <meta property="og:image" content="https://societiesdeadpoet.github.io/Noctune-Fashionations/assets/fashionations-alpha.png">
 <meta property="og:image:type" content="image/png">
 <meta property="og:image:width" content="1672">
@@ -12,7 +12,7 @@
 <meta name="twitter:url" content="https://societiesdeadpoet.github.io/Noctune-Fashionations/">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Fashionations Alpha">
-<meta name="twitter:description" content="Build prompts for character fashion sheets and standalone outfits with 304 styles and adjustable visual effects.">
+<meta name="twitter:description" content="Build prompts for character fashion sheets and standalone outfits with 305 styles and adjustable visual effects.">
 <meta name="twitter:image" content="https://societiesdeadpoet.github.io/Noctune-Fashionations/assets/fashionations-alpha.png">
 <meta name="twitter:image:alt" content="The Blightworn Wanderer and The Living Manuscript Attendant shown side by side with garment details and color palettes.">
 <style>
@@ -87,6 +87,13 @@ summary small{float:right}
 @media(max-width:450px){#projects select{flex-basis:100%}}
 #species,#routing,#proportions{margin-bottom:9px}
 #species summary,#routing>summary,#proportions summary{color:#e7c49e}
+#genderField{font:14px/1.5 system-ui;margin:10px 0}
+#genderField label{margin:0}
+#genderValue{color:#e7c49e}
+#genderSteps{display:flex;justify-content:space-between;gap:2px}
+#genderSteps button{padding:3px 4px;font-size:13px;border-color:transparent;background:none}
+#genderSteps button:hover,#genderSteps button[aria-pressed=true]{color:#ffe2bf;border-color:#967656;background:#382930}
+#genderField small{display:block;margin-top:4px}
 #species input[type=checkbox],#proportions input[type=checkbox]{width:auto}
 #proportions .gene label{margin:0}
 #species small,#routing small,#identityHint{display:block;margin:5px 0 9px}
@@ -140,6 +147,12 @@ summary small{float:right}
  <label class=field>Selection <select id=speciesMode></select></label>
  <div id=speciesValues></div>
 </details>
+<div id=genderField hidden>
+ <label for=characterGender>Character gender · <output id=genderValue for=characterGender>Random</output></label>
+ <input type=range id=characterGender min=0 max=2 step=1 value=1 aria-label="Character gender" aria-describedby=genderHelp>
+ <div id=genderSteps></div>
+ <small id=genderHelp></small>
+</div>
 <details id=proportions hidden>
  <summary>Body proportions <small id=proportionStatus>Auto</small></summary>
  <small>Check a size to adjust garment fit. 0 is smallest, 50 average and 100 largest for the build. Switching to Automatic, Child or Teen clears both sizes.</small>
@@ -662,6 +675,51 @@ $('speciesMode').onchange=e=>{
  buildSpecies();update()
 }
 buildSpecies()
+// Keep the selection by name when a species change adds or removes a stop.
+const humanChoices=['Male','Random','Female']
+const otherChoices=['Male','Random','Androgynous','Female']
+function genderChoices(s){
+ if(!s)return humanChoices
+ const human=name=>speciesGroups.Human.includes(name)
+ if(s.mode==='Original Species'||(s.mode==='Manual'&&!human(s.names[0])))return otherChoices
+ if(s.mode==='Hybrid'){
+  const active=s.names.filter((_,i)=>s.weights[i]>0)
+  if(active.length>1||active.length===1&&!human(active[0]))return otherChoices
+ }
+ return humanChoices
+}
+let genderStops=humanChoices
+function syncGender(selected=genderStops[+$('characterGender').value]){
+ const input=$('characterGender'),steps=$('genderSteps')
+ const choices=genderChoices(species)
+ if(choices!==genderStops||!steps.childElementCount){
+  genderStops=choices
+  input.max=choices.length-1
+  steps.replaceChildren()
+  choices.forEach((name,i)=>{
+   const button=control(steps,'button',name)
+   button.type='button'
+   button.onclick=()=>{input.value=i;update()}
+  })
+ }
+ $('genderHelp').textContent=species.mode==='Hybrid'&&choices===humanChoices
+  ?'Activate a second ancestry or a nonhuman species to enable Androgynous.'
+  :'Random picks from the available choices. Clothing is independent.'
+ const name=choices.includes(selected)?selected:'Random'
+ input.value=choices.indexOf(name)
+ input.setAttribute('aria-valuetext',name)
+ $('genderValue').textContent=name
+ for(const b of steps.children)b.setAttribute('aria-pressed',b.textContent===name)
+}
+function genderPrompt(cfg){
+ const choices=genderChoices(cfg.species)
+ const selected=creationMode(cfg)==='genesis'&&choices.includes(cfg.gender)?cfg.gender:'Random'
+ const rule=selected==='Random'?(choices===humanChoices?' Choose Male or Female.':' Choose Male, Female or Androgynous.') : ''
+ return 'Character gender · '+selected+'.'+rule+' Keep this choice independent of garment expression.'
+}
+function readGender(intro){
+ return intro.split(' Species · ')[0].match(/ Character gender · (Male|Female|Random|Androgynous)\./)?.[1]??'Random'
+}
 const ageLabels={auto:'Automatic',child:'Child (under 13)',teen:'Teen (13–17)',adult:'Adult (18+)',mature:'Mature adult',elderly:'Elderly'}
 for(const [key,label] of Object.entries(ageLabels))$('characterAge').add(new Option(label,key))
 const adultAge=age=>['adult','mature','elderly'].includes(age)
@@ -794,7 +852,7 @@ function genesisSubject(cfg){
  const lock=auto?'Auto. If a character sheet is supplied, activate Reference Lock and use it as @image1. Lock the character’s appearance to the supplied character sheet. Preserve age, face, hair, physique, proportions, species, markings, mask, prosthetics and documented traits exactly. Ignore conflicting identity targets and species settings. Never reveal a concealed face. Otherwise activate Character Genesis without requesting a character reference.':'Character Genesis. Invent an original character even if an unrelated character appears in an attachment.'
  const outfit=second?(auto?' If both exist, attach the character sheet first and the outfit sheet second. Use @image2 for clothing. Without a character, use the outfit sheet alone as @image1.':' Use the outfit sheet as @image1.')+(cfg.noir?.enabled?' Ignore its wearer. Translate the supplied outfit into noir tailoring fitted to the established anatomy.':' Ignore its wearer. Preserve the garment design and adapt the fit to the established anatomy.'):''
  return 'Create a character fashion sheet for '+(cfg.person.trim()||'the character')+'.\nHighest priority in every view: '+lock+' A blank layout guide defines composition only. Neither it nor an outfit sheet counts as a character reference.'+outfit+
-  '\nCharacter Genesis only · Establish one identity before drawing. '+agePrompt(cfg)+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' Define age, gender presentation, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories'+(s.strict?' and motifs.\n':', motifs and applicable transformation states.\n')+
+  '\nCharacter Genesis only · Establish one identity before drawing. '+agePrompt(cfg)+(cfg.person.trim()?'Use the specified name.':'Invent a name.')+' '+genderPrompt(cfg)+' Define age, height, build, proportions, face, complexion, hair, eyes, markings, natural textures, personality, archetype, role, mannerisms, accessories'+(s.strict?' and motifs.\n':', motifs and applicable transformation states.\n')+
   speciesLine(s)+' Apply each percentage independently without normalization. Zero disables that contribution.'+
   (s.mode==='Hybrid'&&!s.weights.some(Boolean)?' All weights are zero. Choose a species automatically.':'')+
   ' Integrate skeletal structure, movement, sensory organs and surface traits into one viable body. Tailor clothing around its anatomy. Respect cultural traditions and distinguish invented biology from documented mythology.'+sizePrompt(cfg)+'\nCreate a new character sheet using the layout below. Keep the established identity fixed across panels and subsequent outfit changes.'
@@ -1368,6 +1426,7 @@ function configuration(){
   mode:$('mode').value,styles:[...chosen].map(r=>r.id),extra:$('extra').value,expression:+$('slider').value,
   diffusion:{enabled:$('fxOn').checked,...globalFx,...stacks}
  }
+ if(creationMode(cfg)==='genesis')cfg.gender=genderStops[+$('characterGender').value]
  cfg.age=creationMode(cfg)==='genesis'?$('characterAge').value:'auto'
  cfg.sizes=allowSizes(cfg)?sizeSettings():{}
  return cfg
@@ -1388,7 +1447,7 @@ function diffusionPrompt(fx,pair){
  return '\n\nVisual diffusion '+amount+'% of garment surface. Combine active layers in one transition, each at its independent strength.\n'+lines.join('\n')+'\n'+diffusionLimit(pair)
 }
 function expressionText(n){
- return n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Androgynous'
+ return n?Math.abs(n)+'% toward '+(n<0?'masculine':'feminine'):'Neutral'
 }
 const genesisTasks={new:'Invent an original outfit.',second:'Dress the character in the referenced outfit.',current:'Restyle the existing outfit if available, otherwise invent one.'}
 const tasks={
@@ -1439,6 +1498,7 @@ Upper center: four aligned, equally scaled uncropped views of the same ${o?'outf
 Middle below turnaround: five isolated signature accessory or component studies alongside five material and construction studies.
 Bottom strip: one wide and four small ${o?'layering and transformation studies of the same pieces':'distinctive anatomy and transformation studies from the reference, using identifying details if no transformation exists'}, eight color swatches, then brief notes on ${o?'fit and movement':'key traits and mannerisms'}.`
 }
+const sheetLabels='Use the name alone for any character name label. Include only the listed fields and explicitly requested details.'
 function formatPrompt(cfg){
  const exp=expressionText(cfg.expression),o=cfg.sheet==='outfit'
  const source=o?'new':cfg.wardrobe??'new'
@@ -1450,6 +1510,7 @@ function formatPrompt(cfg){
  let layoutPrompt=layoutText(o,layout)
  if(creating)layoutPrompt=layoutPrompt.replace('from the reference,','of the established character,').replace('reproduce the original character sheet outfit unchanged','show the starting outfit, using a simple base outfit when no original is available')
  if(creating&&cfg.species?.strict)layoutPrompt=layoutPrompt.replace('distinctive anatomy and transformation studies of the established character, using identifying details if no transformation exists','studies of the established character’s identifying features and natural anatomy')
+ if(!o)layoutPrompt+='\n'+sheetLabels
  const direction=!o&&cfg.brief.trim()?'Outfit brief · '+cfg.brief.trim()+'\n':''
  const styles=cfg.styles.flatMap((id,i)=>{
   const {strength,targets}=cfg.styleLevels?.[i]??freshLevel()
@@ -1479,6 +1540,8 @@ function update(){
  $('characterRef').hidden=!outfit&&genesis
  $('species').hidden=!creating
  $('speciesStatus').textContent=species.mode==='Manual'?species.names[0]+(species.strict?' · Strict':''):species.mode
+ $('genderField').hidden=outfit||!genesis
+ syncGender()
  $('ageField').hidden=outfit||!genesis
  $('ageHint').hidden=adultAge($('characterAge').value)
  $('routing').hidden=!creating||!chosen.size
@@ -1528,7 +1591,7 @@ function update(){
  $('copy').textContent='Copy prompt'
 }
 for(const id of ['q','group'])$(id).oninput=renderOptions
-for(const id of ['sheet','wardrobe','layout','brief','person','mode','slider','extra','combine','creator'])$(id).oninput=update
+for(const id of ['sheet','wardrobe','layout','brief','person','mode','slider','extra','combine','creator','characterGender'])$(id).oninput=update
 $('onCharacter').onclick=()=>{
  $('creator').value='lock'
  $('sheet').value='character'
@@ -1595,6 +1658,7 @@ function validate(cfg){
  if(cfg.noir!==undefined&&!validNoir(cfg.noir))throw Error('Invalid noir settings.')
  if(cfg.era!==undefined&&!validEra(cfg.era))throw Error('Invalid era or mech settings.')
  if(cfg.species!==undefined&&!validSpecies(cfg.species))throw Error('Invalid species settings.')
+ if(cfg.gender!==undefined&&!genderChoices(cfg.species).includes(cfg.gender))throw Error('Invalid character gender for this species.')
  if(cfg.age!==undefined&&(typeof cfg.age!=='string'||!Object.hasOwn(ageLabels,cfg.age)))throw Error('Invalid character age.')
  if(cfg.sizes!==undefined&&(!cfg.sizes||typeof cfg.sizes!=='object'||Array.isArray(cfg.sizes)||
   !Object.entries(cfg.sizes).every(([k,v])=>Object.hasOwn(sizeLabels,k)&&Number.isInteger(v)&&v>=0&&v<=100)))throw Error('Invalid body proportions.')
@@ -1621,6 +1685,7 @@ function restore(cfg){
  $('noirPanel').open=!!cfg.noir?.enabled
  species=structuredClone(cfg.species??freshSpecies())
  buildSpecies()
+ syncGender(creationMode(cfg)==='genesis'?cfg.gender??'Random':'Random')
  $('characterAge').value=creationMode(cfg)==='genesis'?cfg.age??'auto':'auto'
  buildSizes(allowSizes(cfg)?cfg.sizes:{})
  if(!allowSizes(cfg))$('proportions').open=false
@@ -1734,7 +1799,7 @@ function parsePrompt(text){
  const stop=source.indexOf(boundary,lead.length)
  if(!source.startsWith(lead)||stop<0)invalidPrompt()
  const subject=source.slice(lead.length,stop).trim()
- const exp=/Garment expression only: (Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. (?:Blend influences intuitively|Apply each influence independently at its stated intensity without normalization)\./i.exec(source.slice(stop))
+ const exp=/Garment expression only: (Neutral|Androgynous|(\d{1,3})\s*% toward (masculine|feminine))\. (?:Blend influences intuitively|Apply each influence independently at its stated intensity without normalization)\./i.exec(source.slice(stop))
  if(!exp)invalidPrompt()
  const before=source.slice(0,stop+exp.index).trimEnd()
  const intro=before.slice(stop+boundary.length).trimStart()
@@ -1750,6 +1815,7 @@ function parsePrompt(text){
  const cfg={
   app:'Fashionations',version:1,sheet:outfit?'outfit':'character',wardrobe:outfit?'current':task,layout:layoutId,
   ...(task==='second'&&before.slice(stop).includes(combinedNotice)?{combined:true}:{}),
+  ...(creator==='genesis'?{gender:readGender(intro)}:{}),
   creator,species:creating?readSpecies(intro):freshSpecies(),age:creator==='genesis'?readAge(intro):'auto',sizes:creator==='genesis'?readSizes(intro):{},
   person:!outfit&&subject!==(creating?'the character':'the attached character')?subject:'',
   brief:outfit?subject:brief,expression:Number(exp[2]||0)*(exp[3]?.toLowerCase()==='masculine'?-1:1),
@@ -1760,7 +1826,12 @@ function parsePrompt(text){
  const noir=/ Noir · (Partial|Full) wardrobe\. /.test(source.slice(stop+exp.index+exp[0].length))
  if(noir)cfg.noir={...freshNoir(),enabled:true}
  const template=formatPrompt(cfg)
- const layout=template.slice(0,template.lastIndexOf('Garment expression only:'))
+ let layout=template.slice(0,template.lastIndexOf('Garment expression only:'))
+ // Old exports used garment wording for the midpoint and had no gender setting.
+ if(!outfit&&!before.includes(sheetLabels)){
+  layout=layout.replace('\n'+sheetLabels,'')
+  if(creating)layout=layout.replace(genderPrompt(cfg)+' Define age, height,','Define age, gender presentation, height,')
+ }
  const layoutKey=s=>keyText(s).replace(/[–—]/g,'-')
  // Accept earlier character exports, then regenerate with the current appearance lock.
  const templates=[layout]

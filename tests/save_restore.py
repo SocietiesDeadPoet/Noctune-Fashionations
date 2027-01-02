@@ -20,6 +20,73 @@ def upload(page, data, name='setup.json'):
     page.wait_for_function("!document.getElementById('importSetup').disabled")
 
 
+def check_gender(page):
+    page.goto(app)
+    page.reload()
+    prompt = lambda: page.input_value('#promptText')
+    gender = lambda: page.locator('#characterGender').get_attribute('aria-valuetext')
+    options = lambda: page.locator('#genderSteps button').all_text_contents()
+    choose = lambda name: page.locator('#genderSteps').get_by_role('button', name=name, exact=True).click()
+    assert not page.is_visible('#genderField')
+    page.select_option('#creator', 'genesis')
+    assert page.is_visible('#genderField') and gender() == 'Random'
+    assert options() == ['Male', 'Random', 'Female']
+    assert 'Choose Male or Female.' in prompt() and 'Androgynous' not in prompt()
+    assert 'pronoun' not in prompt().lower() and 'Garment expression only: Neutral.' in prompt()
+    page.click('#species summary')
+    page.select_option('#speciesMode', 'Manual')
+    primary = page.get_by_label('Primary species', exact=True)
+    for human in ('Human', 'Enhanced human', 'Cursed human'):
+        primary.select_option(human)
+        assert 'Androgynous' not in options()
+    primary.select_option('Human')
+    legacy = prompt().replace('Garment expression only: Neutral.', 'Garment expression only: Androgynous.')
+    legacy = legacy.replace(page.evaluate("genderPrompt(configuration())") + ' Define age, height,',
+                            'Define age, gender presentation, height,').replace(page.evaluate("sheetLabels"), '')
+    page.fill('#characterGender', '0')
+    page.fill('#slider', '100')
+    assert gender() == 'Male' and 'Character gender · Male.' in prompt()
+    assert '100% toward feminine' in prompt()
+    choose('Female')
+    page.fill('#slider', '-100')
+    primary.select_option('Elf')
+    assert gender() == 'Female' and 'Character gender · Female.' in prompt()
+    assert '100% toward masculine' in prompt()
+    choose('Androgynous')
+    page.fill('#extra', 'Copper earrings, caption: Studio 12')
+    saved = prompt()
+    assert 'Character gender · Androgynous.' in saved and '100% toward masculine' in saved
+    assert 'Male' not in saved and 'Female' not in saved and 'caption: Studio 12' in saved
+    backup = download(page, '#downloadJson')
+    text = download(page, '#downloadTxt')
+    for data, name in ((backup, 'setup.json'), (text, 'setup.txt')):
+        primary.select_option('Human')
+        assert gender() == 'Random' and 'Androgynous' not in prompt()
+        upload(page, data, name)
+        assert gender() == 'Androgynous' and prompt() == saved
+    upload(page, legacy.encode(), 'old.txt')
+    assert gender() == 'Random' and 'Androgynous' not in prompt()
+    assert page.input_value('#slider') == '0'
+    invalid = page.evaluate('configuration()')
+    invalid['gender'] = 'Androgynous'
+    upload(page, json.dumps(invalid).encode())
+    assert 'unchanged' in page.inner_text('#projectStatus') and gender() == 'Random'
+    page.select_option('#speciesMode', 'Hybrid')
+    assert 'Androgynous' not in options()
+    secondary = page.get_by_label('Secondary weight', exact=True)
+    secondary.fill('40')
+    assert 'Choose Male, Female or Androgynous.' in prompt()
+    choose('Androgynous')
+    secondary.fill('0')
+    assert gender() == 'Random' and 'Androgynous' not in options()
+    page.select_option('#speciesMode', 'Original Species')
+    choose('Androgynous')
+    page.select_option('#creator', 'lock')
+    assert not page.is_visible('#genderField') and 'Character gender' not in prompt()
+    page.select_option('#sheet', 'outfit')
+    assert not page.is_visible('#genderField') and 'Character gender' not in prompt()
+
+
 def check(browser):
     page = browser.new_page()
     page.set_default_timeout(15000)
@@ -41,7 +108,8 @@ def check(browser):
     assert lock not in prompt() and 'Create a new character sheet' not in prompt()
     page.select_option('#sheet','character')
     assert lock in prompt()
-    assert page.locator('select#addStyle optgroup option').count() == 304
+    assert page.locator('select#addStyle optgroup option').count() == 305
+    assert page.locator('#addStyle option', has_text='Goth Glam').count() == 1
     assert not page.is_visible('#filters')
     page.click('#filterStyles')
     page.select_option('#group', 'Horror')
@@ -539,8 +607,9 @@ def check(browser):
     invalid['era']['year']=1899
     upload(page,json.dumps(invalid).encode())
     assert 'unchanged' in page.inner_text('#projectStatus') and cfg()['era']['year']==2026
+    check_gender(page)
     assert not errors, errors
-    print('Era, mech, Genesis, species, routing, dropdown, uploads, PNG, reference tags, appearance lock, save, reload, TXT, JSON, links and mobile layout passed.')
+    print('Era, mech, Genesis, gender, species, routing, dropdown, uploads, PNG, reference tags, appearance lock, save, reload, TXT, JSON, links and mobile layout passed.')
 
 
 if __name__ == '__main__':
